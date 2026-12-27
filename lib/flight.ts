@@ -83,3 +83,47 @@ export const estimate = (club: number | null, l: Launch) => {
   const spin = assumedSpin(club, l);
   return { spin, ...fly(l, spin) };
 };
+
+/**
+ * A plain reading of one measured shot: speed and launch against what's usual
+ * for the club, what a more typical launch would be worth, and how the
+ * estimate compares with where the ball actually finished. `actual` is yards.
+ */
+export function analyze(club: number | null, l: Launch, actual: number | null = null): string[] {
+  const out: string[] = [];
+  const est = estimate(club, l);
+  const row = TOUR.find((r) => r[0] === club);
+  if (!row) {
+    out.push("Choose the club to compare this shot with what's usual for it.");
+  } else {
+    const [, tourMph, tourDeg] = row;
+    out.push(
+      `Ball speed is ${Math.round((l.mph / tourMph) * 100)}% of the tour average with this club (${tourMph} mph). Club golfers are roughly around 80%.`,
+    );
+    const lo = Math.round(tourDeg - 3.5);
+    const hi = Math.round(tourDeg + 5);
+    const deg = l.deg.toFixed(1);
+    if (l.deg < lo) {
+      out.push(`Launched low: ${deg}° against a usual ${lo} to ${hi}°. That tends to come from contact low on the face (a thin strike) or hands well ahead of the ball taking loft off.`);
+    } else if (l.deg > hi) {
+      out.push(`Launched high: ${deg}° against a usual ${lo} to ${hi}°. That tends to come from adding loft at impact (hands behind the ball, scooping) or, off a tee, contact high on the face.`);
+    } else {
+      out.push(`Launch angle is in the usual window for this club (${lo} to ${hi}°).`);
+    }
+    if (l.deg < lo || l.deg > hi) {
+      const other = fly({ mph: l.mph, deg: tourDeg }, est.spin).carry;
+      const gain = Math.round(other - est.carry);
+      if (Math.abs(gain) >= 4) {
+        out.push(`At the same speed, a ${tourDeg}° launch would carry about ${Math.round(other)} yd, ${Math.abs(gain)} yd ${gain > 0 ? "further" : "shorter"}.`);
+      }
+    }
+  }
+  if (actual != null && actual > 0) {
+    const gap = Math.round(actual - est.carry);
+    const went = `It went ${Math.round(actual)} yd`;
+    if (gap > 12) out.push(`${went}, ${gap} yd past the estimated carry. Roll accounts for some of that; downhill, a helping wind or less spin than assumed would add more.`);
+    else if (gap < -12) out.push(`${went}, ${-gap} yd short of the estimated carry. That points to something the camera can't see: a curve, a glancing strike, wind against or an uphill landing.`);
+    else out.push(`${went}, in line with the estimated carry of ${Math.round(est.carry)} yd.`);
+  }
+  return out;
+}

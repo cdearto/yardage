@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Gray, type Sample, contrast, findTrack, fitBall, movers } from "./balltrack.ts";
-import { assumedSpin, estimate, fly } from "./flight.ts";
+import { analyze, assumedSpin, estimate, fly } from "./flight.ts";
 
 test("tour-average launches carry about their tour-average distance", () => {
   const rows = [[167, 10.9, 2686, 275], [132, 12.1, 5361, 194], [120, 16.3, 7097, 172], [102, 24.2, 9304, 136]];
@@ -68,4 +68,15 @@ test("movers keeps what is only in the middle frame", () => {
   const m = movers(cur, before, after, 30, 10, 400);
   assert.equal(m.length, 1);
   assert.ok(Math.abs(m[0].x - 60) < 1 && Math.abs(m[0].y - 36) < 1);
+});
+
+test("reads a shot against what is usual for the club", () => {
+  const thin = analyze(8, { mph: 105, deg: 9 }, 120);
+  assert.match(thin[0], /88% of the tour average/);
+  assert.match(thin[1], /Launched low: 9\.0° against a usual 13 to 21°/);
+  assert.match(thin[2], /16\.3° launch would carry about \d+ yd, \d+ yd further/);
+  assert.match(thin[3], /It went 120 yd/);
+  assert.match(analyze(8, { mph: 105, deg: 17 })[1], /usual window/);
+  assert.equal(analyze(8, { mph: 105, deg: 17 }).length, 2);
+  assert.match(analyze(null, { mph: 105, deg: 17 })[0], /Choose the club/);
 });

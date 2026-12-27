@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BALL_M, type Ball, type Gray, type Sample, type Track, contrast, findTrack, fitBall, movers, toGray } from "@/lib/balltrack";
-import { type Launch, estimate } from "@/lib/flight";
+import { type Launch, analyze, estimate } from "@/lib/flight";
 
 // Measures ball speed and launch angle from one side-on slow-motion clip, in
 // the browser: the video is never uploaded. The ball is marked by hand while
@@ -15,6 +15,8 @@ interface Props {
   /** Shows a save button on the result; called with the measured launch. */
   onSave?: (launch: Launch) => void;
   saveLabel?: string;
+  /** Yards the shot actually went, when a round knows it. */
+  actual?: number | null;
 }
 
 interface Raw {
@@ -90,7 +92,7 @@ function seekFrame(v: HTMLVideoElement, t: number): Promise<number | null> {
   });
 }
 
-export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Props) {
+export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual = null }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number; dur: number } | null>(null);
   const [at, setAt] = useState(0);
@@ -107,6 +109,9 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
   const picker = useRef<HTMLInputElement>(null);
   const scratch = useRef<HTMLCanvasElement | null>(null);
   const run = useRef(0);
+  const [drawing, setDrawing] = useState(false);
+  const [lines, setLines] = useState<[XY, XY][]>([]);
+  const [draft, setDraft] = useState<[XY, XY] | null>(null);
   const [cam, setCam] = useState<{ stream: MediaStream; fps: number } | null>(null);
   const [filming, setFilming] = useState(false);
   const [camNote, setCamNote] = useState<string | null>(null);
@@ -199,15 +204,28 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
     setFitNote(null);
     setSaved(false);
     setAt(0);
+    setLines([]);
+    setDraft(null);
     setPhase({ kind: "mark" });
+  }
+
+  const spot = (e: React.MouseEvent<SVGSVGElement>): XY => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return [((e.clientX - box.left) / box.width) * size!.w, ((e.clientY - box.top) / box.height) * size!.h];
+  };
+
+  function seek(t: number) {
+    const v = video.current;
+    if (!v || !size) return;
+    const to = Math.min(Math.max(0, t), size.dur - 0.05);
+    setAt(to);
+    v.currentTime = to;
   }
 
   function tap(e: React.MouseEvent<SVGSVGElement>) {
     const v = video.current;
-    if (!v || !size || phase.kind !== "mark") return;
-    const box = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - box.left) / box.width) * size.w;
-    const y = ((e.clientY - box.top) / box.height) * size.h;
+    if (!v || !size || phase.kind !== "mark" || drawing) return;
+    const [x, y] = spot(e);
     if (useRef_ && ball && ref.length < 2) return setRef([...ref, [x, y]]);
     const span = Math.round(Math.min(240, Math.max(80, size.w * 0.12)));
     const sx = Math.round(x - span / 2);
@@ -397,6 +415,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
   }, [raw, pxPerM, rate, club, filmedAt]);
 
   const busy = phase.kind === "working";
+  const step = raw?.frame ?? 1 / 30; // one frame, once the file's frame rate is known
   const stroke = size ? Math.max(2, size.w / 400) : 2;
   const plausible = result && result.mph >= 15 && result.mph <= 215 && result.deg > -5;
 
@@ -467,7 +486,25 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
               onError={() => setPhase({ kind: "failed", message: "This browser can't play that video. Try exporting it as MP4." })}
             />
             {size && (
-              <svg viewBox={`0 0 ${size.w} ${size.h}`} onClick={tap} className={phase.kind === "mark" ? "pickable" : undefined} role="img" aria-label="Video frame. Tap the ball to mark it.">
+              <svg
+                viewBox={`0 0 ${size.w} ${size.h}`}
+                onClick={tap}
+                onPointerDown={(e) => {
+                  if (!drawing || busy) return;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  const p = spot(e);
+                  setDraft([p, p]);
+                }}
+                onPointerMove={(e) => draft && setDraft([draft[0], spot(e)])}
+                onPointerUp={() => {
+                  if (draft && Math.hypot(draft[1][0] - draft[0][0], draft[1][1] - draft[0][1]) > size.w * 0.02) setLines([...lines, draft]);
+                  setDraft(null);
+                }}
+                onPointerCancel={() => setDraft(null)}
+                className={drawing ? "drawing" : phase.kind === "mark" ? "pickable" : undefined}
+                role="img"
+                aria-label={drawing ? "Video frame. Drag to draw a line." : "Video frame. Tap the ball to mark it."}
+              >
                 {ball && phase.kind !== "done" && <circle cx={ball.x} cy={ball.y} r={ball.r} fill="none" stroke="#ff3b6b" strokeWidth={stroke} />}
                 {useRef_ && ref.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={stroke * 2.5} fill="#ffd60a" stroke="#000" strokeWidth={stroke / 2} />)}
                 {useRef_ && ref.length === 2 && <line x1={ref[0][0]} y1={ref[0][1]} x2={ref[1][0]} y2={ref[1][1]} stroke="#ffd60a" strokeWidth={stroke} />}
@@ -483,26 +520,54 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
                     </g>
                   );
                 })()}
+                {[...lines, ...(draft ? [draft] : [])].map(([a, b], i) => {
+                  // Angle from level, 0 to 90 degrees.
+                  const tilt = (Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0])) * 180) / Math.PI;
+                  return (
+                    <g key={i}>
+                      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#000" strokeOpacity=".55" strokeWidth={stroke * 2.2} strokeLinecap="round" />
+                      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#ffd60a" strokeWidth={stroke * 1.1} strokeLinecap="round" />
+                      <text x={(a[0] + b[0]) / 2} y={(a[1] + b[1]) / 2 - stroke * 5} textAnchor="middle" fontSize={size.w / 32} fontWeight="700" fill="#ffd60a" stroke="#000" strokeWidth={size.w / 320} paintOrder="stroke">
+                        {Math.round(tilt)}°
+                      </text>
+                    </g>
+                  );
+                })}
               </svg>
             )}
           </div>
 
-          {phase.kind === "mark" && size && (
+          {size && !busy && (
             <div className="bt-controls">
-              <label className="field">
-                <span>Find a moment before the swing, ball at rest</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(0.01, size.dur - 0.05)}
-                  step={0.01}
-                  value={at}
-                  onChange={(e) => {
-                    setAt(Number(e.target.value));
-                    if (video.current) video.current.currentTime = Number(e.target.value);
-                  }}
-                />
-              </label>
+              <div className="bt-scrub">
+                <button type="button" className="btn btn-small" aria-label="Back one frame" onClick={() => seek(at - step)}>‹</button>
+                <label className="field">
+                  <span>{phase.kind === "mark" && !drawing ? "Find a moment before the swing, ball at rest" : "Move through the video"}</span>
+                  <input type="range" min={0} max={Math.max(0.01, size.dur - 0.05)} step={0.001} value={at} onChange={(e) => seek(Number(e.target.value))} />
+                </label>
+                <button type="button" className="btn btn-small" aria-label="Forward one frame" onClick={() => seek(at + step)}>›</button>
+              </div>
+              <div className="drop-actions swing-actions">
+                <button type="button" className="chip" aria-pressed={drawing} onClick={() => { setDrawing(!drawing); setDraft(null); }}>
+                  {drawing ? "Drawing lines: drag on the picture" : "Draw lines"}
+                </button>
+                {lines.length > 0 && (
+                  <>
+                    <button type="button" className="btn btn-small btn-quiet" onClick={() => setLines(lines.slice(0, -1))}>Undo line</button>
+                    <button type="button" className="btn btn-small btn-quiet" onClick={() => setLines([])}>Clear lines</button>
+                  </>
+                )}
+              </div>
+              {drawing && (
+                <p className="muted small">
+                  Lines stay put as you move through the video, so you can check the club, your spine or your head against them. Each shows its angle from level.
+                </p>
+              )}
+            </div>
+          )}
+
+          {phase.kind === "mark" && size && !drawing && (
+            <div className="bt-controls">
               {!ball ? (
                 <p className="notice">Now tap the ball in the picture.</p>
               ) : (
@@ -594,6 +659,14 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
                 </p>
               )}
               <FlightChart path={result.flight.path} carry={result.flight.carry} />
+              {plausible && (
+                <section className="bt-reading" aria-label="What this shot says">
+                  <h3>What this shot says</h3>
+                  <ul className="tips">
+                    {analyze(club, result, actual).map((line) => <li key={line}>{line}</li>)}
+                  </ul>
+                </section>
+              )}
               <p className="muted small">
                 Speed and launch angle are measured from {raw.track.points.length} frames of ball flight. The file plays at{" "}
                 {Math.round(result.fileFps)} frames a second{result.slowed > 1.01 ? `, read as slowed ${+result.slowed.toFixed(1)}×` : ""}. Carry is

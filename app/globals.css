@@ -433,3 +433,9 @@ input[type="checkbox"] { min-height: 0; width: 20px; height: 20px; accent-color:
 .bt-label { font: 600 13px var(--sans); fill: var(--muted); }
 .shot-launch { display: grid; gap: 10px; min-width: 0; }
 @media (max-width: 520px) { .site-header { flex-wrap: wrap; } }
+.bt-stage svg.drawing { cursor: crosshair; touch-action: none; }
+.bt-scrub { display: flex; align-items: flex-end; gap: 8px; }
+.bt-scrub .field { flex: 1; min-width: 0; }
+.bt-scrub .btn-small { min-width: 44px; min-height: 44px; font-size: 1.2rem; }
+.bt-reading { display: grid; gap: 8px; }
+.bt-reading h3 { font-size: 1.05rem; }

@@ -126,6 +126,7 @@ export function ShotList({ hole, onChange, onRemove, editable = false }: Props) 
                     <BallTracker
                       club={s.club}
                       saveLabel="Save to this shot"
+                      actual={s.e ? len : null}
                       onSave={(launch) => {
                         onChange(i, { ...s, launch });
                         setMeasuring(false);
