@@ -108,7 +108,7 @@ export function findPhases(frames: PoseFrame[], impactAt?: number): SwingReport[
   const home: XY = [median(still.map((h) => h[0])), median(still.map((h) => h[1]))];
   let address = 0;
   for (let i = top; i >= 0; i--) {
-    if (dist(hands[i], home) < size * 0.12) { address = i; break; }
+    if (dist(hands[i], home) < size * 0.07) { address = i; break; }
   }
 
   let finish = Math.min(n - 1, impact + 1);

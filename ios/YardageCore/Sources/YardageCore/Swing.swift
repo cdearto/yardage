@@ -161,7 +161,7 @@ public func findPhases(_ frames: [PoseFrame], impactAt: Double? = nil) throws ->
     let still = lead.filter { $0.y > low - size * 0.25 }
     let home: XY = (median(still.map { $0.x }), median(still.map { $0.y }))
     var address = 0
-    for i in stride(from: top, through: 0, by: -1) where dist(hands[i], home) < size * 0.12 {
+    for i in stride(from: top, through: 0, by: -1) where dist(hands[i], home) < size * 0.07 {
         address = i
         break
     }

@@ -182,5 +182,6 @@ final class CoreTests: XCTestCase {
         // In this slow-motion clip the club meets the ball at about 4.7 seconds.
         XCTAssertEqual(frames[r.phases.impact].t, 4.7, accuracy: 0.35)
         XCTAssertEqual(frames[r.phases.top].t, 3.9, accuracy: 0.4)
+        XCTAssertEqual(frames[r.phases.address].t, 2.1, accuracy: 0.4)  // the club starts back at about 2.1 seconds
     }
 }

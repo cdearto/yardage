@@ -1,0 +1,34 @@
+name: Yardage
+options:
+  bundleIdPrefix: com.yardage
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  YardageCore:
+    path: YardageCore
+targets:
+  Yardage:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: YardageCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yardage.tracker
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Yardage
+        INFOPLIST_KEY_NSCameraUsageDescription: Films your shot in slow motion to measure the ball and read your swing. Video stays on this phone.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+schemes:
+  Yardage:
+    build:
+      targets:
+        Yardage: all
+    run:
+      config: Debug
