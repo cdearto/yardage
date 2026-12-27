@@ -126,7 +126,11 @@ public func findPhases(_ frames: [PoseFrame], impactAt: Double? = nil) throws ->
     }.count
     if Double(seen) < Double(n) * 0.6 { throw SwingError.hidden }
 
-    let raw = frames.map { mid($0.p.lWrist, $0.p.rWrist) }
+    // The hands are together on the club, so one wrist stands for both: the one
+    // the model saw better through the clip. Averaging the two makes the hands
+    // seem to jump when a hidden wrist comes into view.
+    let useLeft = frames.reduce(0) { $0 + $1.p.lWrist.v } >= frames.reduce(0) { $0 + $1.p.rWrist.v }
+    let raw: [XY] = frames.map { useLeft ? ($0.p.lWrist.x, $0.p.lWrist.y) : ($0.p.rWrist.x, $0.p.rWrist.y) }
     let hands: [XY] = raw.indices.map { i in
         let w = raw[max(0, i - 1)...min(n - 1, i + 1)]
         return (median(w.map { $0.x }), median(w.map { $0.y }))

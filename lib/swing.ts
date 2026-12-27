@@ -71,7 +71,12 @@ export function findPhases(frames: PoseFrame[], impactAt?: number): SwingReport[
   const seen = frames.filter((f) => PAIRS.every(([a, b]) => Math.max(f.p[a].v, f.p[b].v) > 0.5)).length;
   if (seen < n * 0.6) throw new SwingError("Couldn't see your whole body through the swing. Film from further back, with head, hands and feet in the picture.");
 
-  const raw = frames.map((f) => mid(f, L_WR, R_WR));
+  // The hands are together on the club, so one wrist stands for both: the one
+  // the model saw better through the clip. Averaging the two makes the hands
+  // seem to jump when a hidden wrist comes into view.
+  const sureness = (i: number) => frames.reduce((a, f) => a + f.p[i].v, 0);
+  const wrist = sureness(L_WR) >= sureness(R_WR) ? L_WR : R_WR;
+  const raw = frames.map((f): XY => [f.p[wrist].x, f.p[wrist].y]);
   const hands = raw.map((_, i): XY => {
     const w = raw.slice(Math.max(0, i - 1), i + 2);
     return [median(w.map((p) => p[0])), median(w.map((p) => p[1]))];
