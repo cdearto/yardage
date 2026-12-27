@@ -37,7 +37,7 @@ struct ShotScreen: View {
                 .aspectRatio(contentMode: .fit)
                 .overlay {
                     GeometryReader { geo in
-                        let k = geo.size.width / CGFloat(info.width)  // screen points per video pixel
+                        let k = Double(geo.size.width) / Double(info.width)  // screen points per video pixel
                         Canvas { ctx, _ in
                             let pink = Color(red: 1, green: 0.23, blue: 0.42)
                             func ring(_ x: Double, _ y: Double, _ r: Double, _ color: Color) {
@@ -56,16 +56,17 @@ struct ShotScreen: View {
                                 ring(ball.x, ball.y, ball.r, pink)
                             }
                             for (a, b) in shot.lines + (draft.map { [$0] } ?? []) {
+                                let ax = Double(a.x) * k, ay = Double(a.y) * k, bx = Double(b.x) * k, by = Double(b.y) * k
                                 var path = Path()
-                                path.move(to: CGPoint(x: a.x * k, y: a.y * k))
-                                path.addLine(to: CGPoint(x: b.x * k, y: b.y * k))
+                                path.move(to: CGPoint(x: ax, y: ay))
+                                path.addLine(to: CGPoint(x: bx, y: by))
                                 ctx.stroke(path, with: .color(.black.opacity(0.55)), lineWidth: 4)
                                 ctx.stroke(path, with: .color(.yellow), lineWidth: 2)
                                 // Angle from level, 0 to 90 degrees.
-                                let tilt = atan2(abs(b.y - a.y), abs(b.x - a.x)) * 180 / Double.pi
+                                let tilt = atan2(abs(by - ay), abs(bx - ax)) * 180 / Double.pi
                                 ctx.draw(
                                     Text("\(Int(tilt.rounded()))°").font(.caption.bold()).foregroundColor(.yellow),
-                                    at: CGPoint(x: (a.x + b.x) / 2 * k, y: (a.y + b.y) / 2 * k - 12))
+                                    at: CGPoint(x: (ax + bx) / 2, y: (ay + by) / 2 - 12))
                             }
                         }
                         .contentShape(Rectangle())
@@ -73,15 +74,18 @@ struct ShotScreen: View {
                             DragGesture(minimumDistance: 0)
                                 .onChanged { g in
                                     guard drawing else { return }
-                                    draft = (CGPoint(x: g.startLocation.x / k, y: g.startLocation.y / k), CGPoint(x: g.location.x / k, y: g.location.y / k))
+                                    draft = (
+                                        CGPoint(x: Double(g.startLocation.x) / k, y: Double(g.startLocation.y) / k),
+                                        CGPoint(x: Double(g.location.x) / k, y: Double(g.location.y) / k))
                                 }
                                 .onEnded { g in
-                                    let moved = hypot(g.translation.width, g.translation.height)
+                                    let moved = Double(hypot(g.translation.width, g.translation.height))
                                     if drawing {
                                         if let line = draft, moved > 12 { shot.lines.append(line) }
                                         draft = nil
                                     } else if moved < 10 && shot.followed == nil {
-                                        Task { await shot.mark(x: g.location.x / k, y: g.location.y / k) }
+                                        let x = Double(g.location.x) / k, y = Double(g.location.y) / k
+                                        Task { await shot.mark(x: x, y: y) }
                                     }
                                 }
                         )
@@ -221,7 +225,7 @@ struct ShotScreen: View {
                             .aspectRatio(contentMode: .fit)
                             .overlay {
                                 GeometryReader { geo in
-                                    let k = geo.size.width / CGFloat(picture.width)
+                                    let k = Double(geo.size.width) / Double(picture.width)
                                     Canvas { ctx, _ in
                                         var body = Path()
                                         for (a, b) in pose.bones where a.v > 0.1 && b.v > 0.1 {
