@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BALL_M, type Ball, type Gray, type Sample, type Track, contrast, findTrack, fitBall, movers, toGray } from "@/lib/balltrack";
-import { SwingFromClip } from "@/components/SwingFromClip";
+import { OwnSwing } from "@/components/OwnSwing";
 import { type Launch, analyze, estimate } from "@/lib/flight";
+import { seekFrame } from "@/lib/video";
 
 // Measures ball speed and launch angle from one side-on slow-motion clip, in
 // the browser: the video is never uploaded. The ball is marked by hand while
@@ -69,30 +70,6 @@ function grab(v: HTMLVideoElement, c: HTMLCanvasElement, sx: number, sy: number,
   return toGray(ctx.getImageData(0, 0, dw, dh).data, dw, dh);
 }
 
-/** Seeks, and resolves with the time of the frame that came up; null if no new frame did. */
-function seekFrame(v: HTMLVideoElement, t: number): Promise<number | null> {
-  if (t >= v.duration) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    let done = false;
-    let quiet: ReturnType<typeof setTimeout> | undefined;
-    const finish = (m: number | null) => {
-      if (done) return;
-      done = true;
-      clearTimeout(quiet);
-      clearTimeout(guard);
-      v.cancelVideoFrameCallback(handle);
-      v.removeEventListener("seeked", onSeeked);
-      resolve(m);
-    };
-    // A seek within the frame already showing presents nothing new.
-    const onSeeked = () => { quiet = setTimeout(() => finish(null), 150); };
-    const handle = v.requestVideoFrameCallback((_now, meta) => finish(meta.mediaTime));
-    const guard = setTimeout(() => finish(null), 4000);
-    v.addEventListener("seeked", onSeeked);
-    v.currentTime = t;
-  });
-}
-
 export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual = null }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number; dur: number } | null>(null);
@@ -110,7 +87,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
   const picker = useRef<HTMLInputElement>(null);
   const scratch = useRef<HTMLCanvasElement | null>(null);
   const run = useRef(0);
-  const [clip, setClip] = useState<Blob | null>(null);
+  const [hand, setHand] = useState<"right" | "left">("right");
   const [cutting, setCutting] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [lines, setLines] = useState<[XY, XY][]>([]);
@@ -125,6 +102,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
 
   useEffect(() => {
     try {
+      if (localStorage.getItem("yardage:hand") === "left") setHand("left");
       const r = localStorage.getItem(RATE_KEY);
       if (r === "240" || r === "120" || r === "real") setRate(r);
     } catch {}
@@ -200,7 +178,6 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
   function choose(file: Blob | null, filmedHere: number | null = null) {
     run.current++;
     setFilmedAt(file ? filmedHere : null);
-    setClip(file);
     setUrl(file ? URL.createObjectURL(file) : null);
     setSize(null);
     setBall(null);
@@ -685,8 +662,32 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
                   </button>
                 </div>
               )}
-              {clip && url && (
-                <SwingFromClip key={url} video={video} clip={clip} club={club} strike={raw.track.points[0].t} slowed={result.slowed} onBusy={setCutting} />
+              {url && (
+                <section className="bt-swing" aria-label="Swing analysis">
+                  <h3>Analyze the swing too</h3>
+                  <p className="small muted">
+                    A swing score, the main faults and what to work on, from this same clip. It needs your whole body
+                    in the picture, filmed from the side you face.
+                  </p>
+                  <label className="field-inline">
+                    <span>You swing</span>
+                    <select
+                      value={hand}
+                      disabled={cutting}
+                      onChange={(e) => {
+                        const h = e.target.value === "left" ? "left" : "right";
+                        setHand(h);
+                        try {
+                          localStorage.setItem("yardage:hand", h);
+                        } catch {}
+                      }}
+                    >
+                      <option value="right">Right-handed</option>
+                      <option value="left">Left-handed</option>
+                    </select>
+                  </label>
+                  <OwnSwing key={`${url}|${hand}`} video={video} view="face_on" hand={hand} impactAt={raw.track.points[0].t} slowed={result.slowed} onBusy={setCutting} />
+                </section>
               )}
             </div>
           )}

@@ -17,8 +17,8 @@ const ALLOWED = new Set([
   "get_bunkers",
   "get_water",
   "get_tee_boxes",
-  // Reading and deleting swing analyses. Starting one (the paid step) goes
-  // through /api/swing, which has its own limits.
+  // Reading and deleting swing analyses made before analysis moved onto the
+  // device. Nothing here can start a new one.
   "get_swing_status",
   "get_swing_score",
   "get_swing_findings",

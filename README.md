@@ -11,8 +11,7 @@ Find a golf course, pick your tees, see where your handicap strokes fall, keep s
 
 - **Track a round** (`/play/<course>`): mark where you hit each shot from, by tapping the hole map or using your location, pick the club, and add putts. Start it from "Track a round" on a course page.
 - **What happened**: note a reason on any shot, tracked or imported (chunk, top, slice, tree, wrong club, or your own words). The stats page shows how often each one happens, with which club, and what it costs in strokes.
-- **Swing** (`/swing`): film or choose a video of one swing and get GolfKit's swing score, findings, coaching and key frames.
-- **Ball tracker** (`/tracker`, or from any shot in a round): film a shot in slo-mo from the side and get its ball speed, launch angle and an estimate of its carry. During a tracked round the numbers are kept with that shot, next to how far it actually went.
+- **Swing** (`/swing`): film or choose a video of one swing and get a swing score, findings, what to work on and key frames, worked out on your device.
 
 ## Ball tracker
 
@@ -21,7 +20,7 @@ Works from one clip filmed side on, with the phone propped still three to five s
 - **Film here** records inside the page at the fastest frame rate the camera gives the browser, and says what that rate is. A web page can't switch the phone's camera into its Slo-mo mode, and browsers commonly offer 60 frames a second or fewer, which gives a rougher reading from only a few frames of flight. A clip filmed with the phone's own camera in Slo-mo and then chosen here is more accurate.
 - **Draw lines**: drag on the picture to draw lines that stay put as you step through the video frame by frame, each labelled with its angle from level. Useful for checking the club, spine or head against a reference.
 - **What this shot says**: ball speed against the tour average for the club, launch angle against the usual window with the likely cause when it's outside, what a typical launch would be worth in carry, and, in a tracked round, the estimate against how far the ball actually went. These are rules of thumb in `lib/flight.ts`, not a swing analysis.
-- **Analyze the swing too**: once a shot is tracked, the same clip can be sent for GolfKit's swing analysis (see below; same consent and cost). It needs the whole body and club in the picture, filmed from the side you face. A long or slowed clip is first cut in the browser to the few seconds around the strike and brought back to life speed. The swing also appears under Your swings on the Swing page.
+- **Analyze the swing too**: once a shot is tracked, the same clip can be read for swing analysis (see below), using the strike the tracker found as impact. It needs the whole body in the picture, filmed from the side you face.
 - **Measured**: ball speed and launch angle, from the ball's straight run over the first few yards.
 - **Estimated**: carry and peak height, from a flight model in `lib/flight.ts` that assumes backspin from the club (still air, level ground). A camera can't see spin, curve or direction, so there is no shot shape.
 - **Scale**: setting it from the ball's size is only as good as the fit of the circle; a ball that is 20 pixels across read one pixel out moves the speed by 5%. Marking a known length is steadier.
@@ -32,7 +31,12 @@ Works from one clip filmed side on, with the phone propped still three to five s
 
 ## Swing analysis
 
-The video is sent through this app's server to GolfKit. Grassy keeps swing videos and results and may use them to improve its models, so the page asks for consent first; a swing can be deleted from the page, which deletes it at GolfKit too. Each analysis costs about 5 cents of GolfKit credit, including videos that can't be analyzed. `app/api/swing/route.ts` limits uploads to five per ten minutes per client and 150 MB per video; hosts with small request-body limits (Vercel's is about 4.5 MB) will need a different upload path.
+Runs in the browser; the video is not uploaded and there is no per-swing cost. Google's MediaPipe pose model finds the golfer's joints in about 150 frames of the clip, and `lib/swing.ts` does the rest with geometry: it finds the takeaway, top, impact and finish from the height of the hands, measures tempo, head movement, posture, hip movement, lead arm and an approximate shoulder turn (which of these depends on the camera angle), and turns anything outside the usual range into a finding with something to try. The score is this app's own scale, starting high and coming down for each finding.
+
+- The thresholds are rules of thumb, not a trained golf model, and one camera gives a flat picture: turns are rough, and movement towards or away from the camera can't be seen.
+- Tested on one real down-the-line swing and on generated stick figures for both angles; face-on has not been tried on real footage. Reading a swing took over a minute in a headless desktop browser without a graphics card; phones should be quicker but that hasn't been measured.
+- The model (`public/models/pose_landmarker_full.task`, Apache 2.0) is in the repository, and `npm install` copies the MediaPipe runtime into `public/mediapipe`, so nothing is fetched from elsewhere at run time. `@mediapipe/tasks-vision` is pinned to 0.10.14 on purpose: the 1.5.0 release posts a usage log to a Google address when it runs.
+- Swings analysed earlier by GolfKit are still listed on the page so they can be opened or deleted there; new ones are not sent.
 
 ## Importing from Arccos
 
