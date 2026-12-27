@@ -1,0 +1,38 @@
+name: iOS
+
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch a real swing clip for the pose test
+        run: curl -fsSL -o "$RUNNER_TEMP/swing.mp4" https://raw.githubusercontent.com/wmcnally/golfdb/master/test_video.mp4 || true
+
+      - name: Test the tracking and swing code
+        working-directory: ios/YardageCore
+        env:
+          YARDAGE_SWING_CLIP: ${{ runner.temp }}/swing.mp4
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee "$RUNNER_TEMP/test.log" || failed=1
+          grep -E "RESULT|error:|XCTAssert|failed|Executed" "$RUNNER_TEMP/test.log" | head -60 > "$RUNNER_TEMP/test.short" || true
+          echo "::notice title=swift test::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/test.short" | awk '{printf "%s%%0A", $0}')"
+          exit ${failed:-0}
+
+      - name: Build the app for the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          [ -f project.yml ] || exit 0
+          brew install xcodegen >/dev/null
+          xcodegen generate
+          xcodebuild -project Yardage.xcodeproj -scheme Yardage -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/build.log" | tail -5 || failed=1
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" "$RUNNER_TEMP/build.log" | sort -u | head -60 > "$RUNNER_TEMP/build.short" || true
+          echo "::notice title=xcodebuild::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/build.short" | awk '{printf "%s%%0A", $0}')"
+          exit ${failed:-0}
