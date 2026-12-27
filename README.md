@@ -13,6 +13,8 @@ Find a golf course, pick your tees, see where your handicap strokes fall, keep s
 - **What happened**: note a reason on any shot, tracked or imported (chunk, top, slice, tree, wrong club, or your own words). The stats page shows how often each one happens, with which club, and what it costs in strokes.
 - **Swing** (`/swing`): film or choose a video of one swing and get findings, what to work on and key frames, worked out on your device.
 
+An iPhone app that films at 240 frames a second and does the ball tracking and swing analysis natively is in [`ios/`](ios/README.md).
+
 ## Ball tracker
 
 Works from one clip filmed side on, with the phone propped still three to five steps away and the first few yards of flight in the picture. You mark the ball while it's at rest, and its size sets the scale. The clip is then played to find the strike and stepped frame by frame to follow the ball. Everything runs in the browser and the video is never uploaded.
