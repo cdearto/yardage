@@ -11,11 +11,11 @@ Find a golf course, pick your tees, see where your handicap strokes fall, keep s
 
 - **Track a round** (`/play/<course>`): mark where you hit each shot from, by tapping the hole map or using your location, pick the club, and add putts. Start it from "Track a round" on a course page.
 - **What happened**: note a reason on any shot, tracked or imported (chunk, top, slice, tree, wrong club, or your own words). The stats page shows how often each one happens, with which club, and what it costs in strokes.
-- **Swing** (`/swing`): film or choose a video of one swing and get a swing score, findings, what to work on and key frames, worked out on your device.
+- **Swing** (`/swing`): film or choose a video of one swing and get findings, what to work on and key frames, worked out on your device.
 
 ## Ball tracker
 
-Works from one clip filmed side on, with the phone propped still three to five steps away and the first few yards of flight in the picture. You mark the ball while it's at rest; its size (or a length you mark, such as a club on the ground) sets the scale. The clip is then played to find the strike and stepped frame by frame to follow the ball. Everything runs in the browser and the video is never uploaded.
+Works from one clip filmed side on, with the phone propped still three to five steps away and the first few yards of flight in the picture. You mark the ball while it's at rest, and its size sets the scale. The clip is then played to find the strike and stepped frame by frame to follow the ball. Everything runs in the browser and the video is never uploaded.
 
 - **Film here** records inside the page at the fastest frame rate the camera gives the browser, and says what that rate is. A web page can't switch the phone's camera into its Slo-mo mode, and browsers commonly offer 60 frames a second or fewer, which gives a rougher reading from only a few frames of flight. A clip filmed with the phone's own camera in Slo-mo and then chosen here is more accurate.
 - **Draw lines**: drag on the picture to draw lines that stay put as you step through the video frame by frame, each labelled with its angle from level. Useful for checking the club, spine or head against a reference.
@@ -23,17 +23,17 @@ Works from one clip filmed side on, with the phone propped still three to five s
 - **Analyze the swing too**: once a shot is tracked, the same clip can be read for swing analysis (see below), using the strike the tracker found as impact. It needs the whole body in the picture, filmed from the side you face.
 - **Measured**: ball speed and launch angle, from the ball's straight run over the first few yards.
 - **Estimated**: carry and peak height, from a flight model in `lib/flight.ts` that assumes backspin from the club (still air, level ground). A camera can't see spin, curve or direction, so there is no shot shape.
-- **Scale**: setting it from the ball's size is only as good as the fit of the circle; a ball that is 20 pixels across read one pixel out moves the speed by 5%. Marking a known length is steadier.
+- **Scale**: it comes from the ball's size, so it's only as good as the fit of the circle; a ball that is 20 pixels across read one pixel out moves the speed by 5%.
 - **Frame rate**: choose how the clip was filmed. A slo-mo clip that the phone has exported already slowed down (a 30 frames-a-second file) is read as 240 or 120 frames a second of real time. The strike has to be in the slowed part of the clip.
 - At 30 frames a second the ball is in too few frames to follow.
 
-`lib/balltrack.ts` holds the image work and `components/BallTracker.tsx` the video stepping. `npm test` checks both libraries. It has been tested on generated clips with a known speed and angle, in Chromium; it has not yet been tested on real footage or on an iPhone.
+`lib/balltrack.ts` holds the image work, `lib/followball.ts` the video stepping, `components/FilmHere.tsx` the in-page camera and `components/BallTracker.tsx` the screen. `npm test` checks the libraries. It has been tested on generated clips with a known speed and angle, in Chromium; it has not yet been tested on real footage or on an iPhone.
 
 ## Swing analysis
 
-Runs in the browser; the video is not uploaded and there is no per-swing cost. Google's MediaPipe pose model finds the golfer's joints in about 150 frames of the clip, and `lib/swing.ts` does the rest with geometry: it finds the takeaway, top, impact and finish from the height of the hands, measures tempo, head movement, posture, hip movement, lead arm and an approximate shoulder turn (which of these depends on the camera angle), and turns anything outside the usual range into a finding with something to try. The score is this app's own scale, starting high and coming down for each finding.
+Runs in the browser; the video is not uploaded and there is no per-swing cost. Google's MediaPipe pose model finds the golfer's joints in about 150 frames of the clip, and `lib/swing.ts` does the rest with geometry: it finds the takeaway, top, impact and finish from the height of the hands, measures tempo, head movement, posture, hip movement and the lead arm (which of these depends on the camera angle), and turns anything outside the usual range into a finding with something to try.
 
-- The thresholds are rules of thumb, not a trained golf model, and one camera gives a flat picture: turns are rough, and movement towards or away from the camera can't be seen.
+- The thresholds are rules of thumb, not a trained golf model, and one camera gives a flat picture: movement towards or away from the camera can't be seen.
 - Tested on one real down-the-line swing and on generated stick figures for both angles; face-on has not been tried on real footage. Reading a swing took over a minute in a headless desktop browser without a graphics card; phones should be quicker but that hasn't been measured.
 - The model (`public/models/pose_landmarker_full.task`, Apache 2.0) is in the repository, and `npm install` copies the MediaPipe runtime into `public/mediapipe`, so nothing is fetched from elsewhere at run time. `@mediapipe/tasks-vision` is pinned to 0.10.14 on purpose: the 1.5.0 release posts a usage log to a Google address when it runs.
 - Swings analysed earlier by GolfKit are still listed on the page so they can be opened or deleted there; new ones are not sent.

@@ -73,7 +73,6 @@ test("a tidy face-on swing has good tempo and nothing to fix", () => {
   assert.deepEqual(titles(r), []);
   assert.match(r.facts[0][1], /^(2\.[7-9]|3\.[0-3]) : 1$/);
   assert.equal(r.facts[1][0], "Backswing");
-  assert.ok(r.score >= 90);
 });
 
 test("face-on faults are named", () => {
@@ -81,7 +80,6 @@ test("face-on faults are named", () => {
   for (const t of ["Head sways off the ball", "Hip sway", "No shift to the lead side", "Lead arm bends at the top", "Standing up through the ball"]) {
     assert.ok(titles(r).includes(t), `${t} in ${titles(r)}`);
   }
-  assert.ok(r.score < 70);
   assert.ok(!r.facts.some(([k]) => k === "Backswing")); // no seconds when the clip's speed is unknown
   assert.ok(titles(analyzeSwing(swing("face_on", { back: 0.4 }), "face_on", "right")).includes("Quick backswing"));
 });

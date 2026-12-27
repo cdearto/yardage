@@ -11,7 +11,6 @@ interface Note {
   at: string;
   club: string;
   view: string;
-  score: number;
   tempo: string;
   top: string; // the first finding
 }
@@ -81,7 +80,6 @@ export default function SwingPage() {
       at: new Date().toISOString(),
       club,
       view,
-      score: report.score,
       tempo: report.facts.find(([k]) => k === "Tempo")?.[1] ?? "–",
       top: report.findings[0]?.title ?? "Nothing stood out",
     };
@@ -122,7 +120,7 @@ export default function SwingPage() {
     <>
       <header className="course-head">
         <h1>Swing</h1>
-        <p className="lede">Film one swing and get a score, the main faults, and what to work on. The video stays on your phone.</p>
+        <p className="lede">Film one swing and get the main faults and what to work on. The video stays on your phone.</p>
       </header>
 
       <section className="panel" aria-labelledby="film-title">
@@ -205,7 +203,6 @@ export default function SwingPage() {
                   <th scope="col">When</th>
                   <th scope="col">Club</th>
                   <th scope="col">Angle</th>
-                  <th scope="col" className="num">Score</th>
                   <th scope="col" className="num">Tempo</th>
                   <th scope="col">Main finding</th>
                   <th scope="col"><span className="sr-only">Actions</span></th>
@@ -217,7 +214,6 @@ export default function SwingPage() {
                     <th scope="row" className="nowrap">{when(s.at)}</th>
                     <td>{s.club}</td>
                     <td>{VIEWS[s.view as keyof typeof VIEWS] ?? s.view}</td>
-                    <td className="num">{s.score}</td>
                     <td className="num">{s.tempo}</td>
                     <td>{s.top}</td>
                     <td className="num">

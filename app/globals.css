@@ -423,14 +423,8 @@ input[type="checkbox"] { min-height: 0; width: 20px; height: 20px; accent-color:
 .bt-mark { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .bt-loupe { width: 120px; height: 120px; border-radius: var(--radius); border: 1px solid var(--line-strong); flex: none; }
 .bt-mark-side { flex: 1 1 220px; display: grid; gap: 10px; min-width: 0; }
-.bt-ref { display: grid; gap: 8px; justify-items: start; }
 .bt-result { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 .bt-result dd small { font: 600 0.85rem var(--sans); color: var(--muted); }
-.bt-flight { display: block; width: 100%; height: auto; }
-.bt-ground { stroke: var(--line-strong); stroke-width: 1.5; }
-.bt-arc { fill: none; stroke: var(--green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.bt-land { fill: var(--flag); }
-.bt-label { font: 600 13px var(--sans); fill: var(--muted); }
 .shot-launch { display: grid; gap: 10px; min-width: 0; }
 @media (max-width: 520px) { .site-header { flex-wrap: wrap; } }
 .bt-stage svg.drawing { cursor: crosshair; touch-action: none; }

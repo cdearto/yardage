@@ -21,7 +21,6 @@ export interface Flight {
   carry: number; // yards
   apex: number; // feet
   time: number; // seconds in the air
-  path: [number, number][]; // [yards downrange, feet up]
 }
 
 // Tour averages per club: [club id from BAG, ball speed mph, launch deg, spin rpm].
@@ -57,7 +56,6 @@ export function fly(l: Launch, rpm: number): Flight {
   let t = 0;
   let apex = 0;
   const dt = 0.005;
-  const path: [number, number][] = [[0, 0]];
   while (t < 20 && v0 > 0) {
     const s = Math.hypot(vx, vy);
     const spin = (w * R) / s;
@@ -72,10 +70,8 @@ export function fly(l: Launch, rpm: number): Flight {
     t += dt;
     if (y <= 0) break;
     apex = Math.max(apex, y);
-    if (path.length < 400 && Math.round(t / dt) % 10 === 0) path.push([x * YD, y * YD * 3]);
   }
-  path.push([x * YD, 0]);
-  return { carry: x * YD, apex: apex * YD * 3, time: t, path };
+  return { carry: x * YD, apex: apex * YD * 3, time: t };
 }
 
 /** Carry in yards for a measured launch, with spin assumed from the club. */

@@ -118,10 +118,6 @@ export function OwnSwing({ video, view, hand, impactAt, slowed, onBusy, onDone }
       </div>
       {report && phase.kind === "ready" && (
         <>
-          <dl className="round-stats">
-            <div><dt>Swing score</dt><dd>{report.score}</dd></div>
-            {report.facts.slice(0, 1).map(([k, val]) => <div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}
-          </dl>
           <div className="own-shots">
             {phase.shots.map(([label, src]) => (
               <figure key={label}>
@@ -159,9 +155,8 @@ export function OwnSwing({ video, view, hand, impactAt, slowed, onBusy, onDone }
             </dl>
           </section>
           <p className="muted small">
-            Worked out on this device from the positions of your joints; the video wasn't sent anywhere. The score is this
-            app's own scale: it starts high and comes down for each finding. One camera gives a flat picture, so turns are
-            rough and anything towards or away from the camera can't be seen.
+            Worked out on this device from the positions of your joints; the video wasn't sent anywhere. One camera gives
+            a flat picture, so anything towards or away from the camera can't be seen.
           </p>
           <div className="drop-actions swing-actions">
             <button type="button" className="btn btn-small" onClick={() => setPhase({ kind: "idle" })}>Analyze again</button>

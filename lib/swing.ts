@@ -2,8 +2,7 @@
 // joints in each frame; everything here is geometry on those points: finding
 // the takeaway, top, impact and finish, measuring a handful of things a coach
 // would look at, and turning them into findings. One camera gives a flat
-// picture, so turns are approximations and anything towards or away from the
-// camera can't be seen.
+// picture, so anything towards or away from the camera can't be seen.
 
 export interface Pt {
   x: number; // pixels
@@ -27,7 +26,6 @@ export interface Finding {
 }
 
 export interface SwingReport {
-  score: number; // 0 to 100, this app's own scale
   phases: { address: number; top: number; impact: number; finish: number }; // frame indexes
   facts: [string, string][];
   findings: Finding[];
@@ -177,10 +175,6 @@ export function analyzeSwing(frames: PoseFrame[], view: View, hand: Hand, opts: 
     if (arm < 145) add(false, "Lead arm bends at the top", `Your lead arm is bent to about ${arm.toFixed(0)}° at the top (straight is 180°).`, "Shorten the backswing to where the lead arm stays long; width matters more than length.");
     else good.push("Your lead arm stays long at the top.");
 
-    const width = (f: PoseFrame) => Math.abs(f.p[L_SH].x - f.p[R_SH].x);
-    const turn = deg(Math.acos(Math.max(0, Math.min(1, width(T) / (width(A) || 1)))));
-    facts.push(["Shoulder turn, roughly", `${Math.round(turn / 5) * 5}°`]);
-    if (turn < 55) add(false, "Short shoulder turn", `Your shoulders look to turn about ${Math.round(turn / 5) * 5}° going back. A single camera only gives a rough figure.`, "Turn your lead shoulder under your chin until your back faces the target, even if your arms don't go as far.");
   } else {
     const b = hand === "right" ? 1 : -1; // towards the ball, across the picture
     const posture = lean(A) * b;
@@ -208,8 +202,7 @@ export function analyzeSwing(frames: PoseFrame[], view: View, hand: Hand, opts: 
   else good.push("Your head height stays level into impact.");
 
   findings.sort((a, b) => Number(b.major) - Number(a.major));
-  const score = Math.max(40, 96 - findings.reduce((a, f) => a + (f.major ? 11 : 6), 0));
-  return { score, phases, facts, findings, good };
+  return { phases, facts, findings, good };
 }
 
 /** Pairs of landmarks to join when drawing the body. */
