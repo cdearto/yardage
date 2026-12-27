@@ -32,6 +32,28 @@ type Rate = "240" | "120" | "real";
 type XY = [number, number];
 
 const RATE_KEY = "yardage:tracker:rate";
+const MAX_FILM_MS = 90_000;
+
+/** Opens the back camera at the highest frame rate it will give a web page. */
+async function fastCamera(): Promise<{ stream: MediaStream; fps: number }> {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 240 } },
+  });
+  const cam = stream.getVideoTracks()[0];
+  const rate = () => cam.getSettings().frameRate ?? 30;
+  const max = cam.getCapabilities?.().frameRate?.max ?? 0;
+  // Faster rates are often only offered at a smaller picture; speed matters more here.
+  for (const [f, w, h] of [[240, 1920, 1080], [240, 1280, 720], [120, 1920, 1080], [120, 1280, 720], [60, 1920, 1080], [60, 1280, 720]]) {
+    if (rate() >= f) break;
+    if (max < f) continue;
+    try {
+      await cam.applyConstraints({ frameRate: { min: f, ideal: f }, width: { ideal: w }, height: { ideal: h } });
+    } catch {}
+  }
+  return { stream, fps: rate() };
+}
+
 const AFTER = 28; // frames to follow after impact
 
 class Stop extends Error {}
@@ -85,6 +107,13 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
   const picker = useRef<HTMLInputElement>(null);
   const scratch = useRef<HTMLCanvasElement | null>(null);
   const run = useRef(0);
+  const [cam, setCam] = useState<{ stream: MediaStream; fps: number } | null>(null);
+  const [filming, setFilming] = useState(false);
+  const [camNote, setCamNote] = useState<string | null>(null);
+  const [filmedAt, setFilmedAt] = useState<number | null>(null); // frames a second, when filmed here
+  const live = useRef<HTMLVideoElement>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const camRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     try {
@@ -93,8 +122,55 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
     } catch {}
     return () => {
       run.current++;
+      camRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
+
+  useEffect(() => {
+    camRef.current = cam?.stream ?? null;
+    if (live.current) live.current.srcObject = cam?.stream ?? null;
+  }, [cam]);
+
+  function closeCamera() {
+    camRef.current?.getTracks().forEach((t) => t.stop());
+    setCam(null);
+    setFilming(false);
+  }
+
+  async function openCamera() {
+    setCamNote(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      return setCamNote("This browser can't film here. Film with the phone's camera in Slo-mo and choose the video instead.");
+    }
+    try {
+      setCam(await fastCamera());
+    } catch {
+      setCamNote("Couldn't open the camera. Allow camera access for this site, or choose a video instead.");
+    }
+  }
+
+  function startFilming() {
+    if (!cam) return;
+    const type = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+    const chunks: Blob[] = [];
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(cam.stream, { mimeType: type, videoBitsPerSecond: 16_000_000 });
+    } catch {
+      return setCamNote("This browser can't record here. Film with the phone's camera in Slo-mo and choose the video instead.");
+    }
+    const limit = setTimeout(() => rec.state === "recording" && rec.stop(), MAX_FILM_MS);
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = () => {
+      clearTimeout(limit);
+      const fps = cam.fps;
+      closeCamera();
+      if (chunks.length) choose(new Blob(chunks, { type: rec.mimeType || type }), fps);
+    };
+    recorder.current = rec;
+    rec.start();
+    setFilming(true);
+  }
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
@@ -113,8 +189,9 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
     ctx.stroke();
   }, [ball, phase.kind, at]);
 
-  function choose(file: File | null) {
+  function choose(file: Blob | null, filmedHere: number | null = null) {
     run.current++;
+    setFilmedAt(file ? filmedHere : null);
     setUrl(file ? URL.createObjectURL(file) : null);
     setSize(null);
     setBall(null);
@@ -311,12 +388,13 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
     if (!raw || !pxPerM) return null;
     const measured = 1 / raw.frame;
     const fileFps = [24, 25, 30, 50, 60, 120, 240].find((f) => Math.abs(f - measured) < f * 0.05) ?? measured;
-    const slowed = rate === "real" || fileFps >= Number(rate) * 0.75 ? 1 : Number(rate) / fileFps;
+    // A clip filmed here is in real time whatever its frame rate.
+    const slowed = filmedAt != null || rate === "real" || fileFps >= Number(rate) * 0.75 ? 1 : Number(rate) / fileFps;
     const { vx, vy } = raw.track;
     const mph = ((Math.hypot(vx, vy) * slowed) / pxPerM) * 2.2369363;
     const deg = (Math.atan2(-vy, Math.abs(vx)) * 180) / Math.PI;
     return { mph, deg, fileFps, slowed, flight: estimate(club, { mph, deg }) };
-  }, [raw, pxPerM, rate, club]);
+  }, [raw, pxPerM, rate, club, filmedAt]);
 
   const busy = phase.kind === "working";
   const stroke = size ? Math.max(2, size.w / 400) : 2;
@@ -325,17 +403,39 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
   return (
     <div className="bt">
       <input ref={picker} type="file" accept="video/mp4,video/quicktime,video/webm,.mov,.mp4" hidden onChange={(e) => choose(e.target.files?.[0] ?? null)} />
-      {!url ? (
+      {!url && cam ? (
+        <>
+          <video ref={live} className="swing-video" autoPlay muted playsInline />
+          <p className="small" role="status">
+            {filming
+              ? "Filming. Hit your shot, then come back and stop. It stops by itself after a minute and a half."
+              : `This camera gives the browser ${Math.round(cam.fps)} frames a second.`}
+            {!filming && cam.fps < 100 && " That's enough for a rough reading: stand further back, about 5 big steps, so more of the flight is in view. The phone's own Slo-mo is more accurate."}
+          </p>
+          <div className="drop-actions swing-actions">
+            {filming ? (
+              <button type="button" className="btn btn-primary" onClick={() => recorder.current?.stop()}>Stop filming</button>
+            ) : (
+              <>
+                <button type="button" className="btn btn-primary" onClick={startFilming}>Start filming</button>
+                <button type="button" className="btn btn-quiet" onClick={closeCamera}>Cancel</button>
+              </>
+            )}
+          </div>
+          {camNote && <p className="notice notice-error">{camNote}</p>}
+        </>
+      ) : !url ? (
         <>
           <ul className="tips">
-            <li>Film with the phone's camera in <b>Slo-mo</b>. Regular video is too slow to catch the ball.</li>
-            <li>Side on: camera square to your target line, about 3 big steps away, low to the ground.</li>
+            <li>Side on: camera square to your target line, 3 to 5 big steps away, low to the ground.</li>
             <li>Prop the phone so it stays still, with the ball near the edge of the picture you're hitting away from, so the first few yards of flight are in view.</li>
-            <li>Start filming before you set up, and stop after the swing.</li>
+            <li><b>Film here</b> uses the fastest frame rate your camera gives the browser. A clip from the phone's own camera in <b>Slo-mo</b> is usually faster and more accurate.</li>
           </ul>
           <div className="drop-actions swing-actions">
-            <button type="button" className="btn btn-primary" onClick={() => picker.current?.click()}>Choose the video</button>
+            <button type="button" className="btn btn-primary" onClick={openCamera}>Film here</button>
+            <button type="button" className="btn" onClick={() => picker.current?.click()}>Choose a slo-mo video</button>
           </div>
+          {camNote && <p className="notice notice-error">{camNote}</p>}
           <p className="muted small">The video stays on your phone. It's measured in this browser and never uploaded.</p>
         </>
       ) : (
@@ -349,8 +449,19 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
               preload="auto"
               onLoadedMetadata={(e) => {
                 const v = e.currentTarget;
-                setSize({ w: v.videoWidth, h: v.videoHeight, dur: v.duration });
-                v.currentTime = 0.001; // makes phones draw the first frame
+                const ready = () => {
+                  setSize({ w: v.videoWidth, h: v.videoHeight, dur: v.duration });
+                  v.currentTime = 0.001; // makes phones draw the first frame
+                };
+                if (Number.isFinite(v.duration)) return ready();
+                // Some recordings made in the browser don't state their length until played to the end.
+                const known = () => {
+                  if (!Number.isFinite(v.duration)) return;
+                  v.removeEventListener("durationchange", known);
+                  ready();
+                };
+                v.addEventListener("durationchange", known);
+                v.currentTime = 1e9;
               }}
               onSeeked={(e) => !busy && setAt(e.currentTarget.currentTime)}
               onError={() => setPhase({ kind: "failed", message: "This browser can't play that video. Try exporting it as MP4." })}
@@ -430,6 +541,9 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
           )}
 
           <div className="bt-controls">
+            {filmedAt != null ? (
+              <p className="small muted">Filmed here at {Math.round(filmedAt)} frames a second.</p>
+            ) : (
             <label className="field">
               <span>Filmed in</span>
               <select
@@ -447,6 +561,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
                 <option value="real">Regular video, not slowed</option>
               </select>
             </label>
+            )}
             <div className="drop-actions swing-actions">
               {phase.kind !== "done" && (
                 <button type="button" className="btn btn-primary" disabled={!ball || busy || (useRef_ && (ref.length < 2 || !(refLen > 0)))} onClick={track}>
@@ -456,7 +571,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
               {(phase.kind === "done" || phase.kind === "failed") && (
                 <button type="button" className="btn" onClick={() => { setPhase({ kind: "mark" }); setSaved(false); }}>Mark it again</button>
               )}
-              <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => picker.current?.click()}>Another video</button>
+              <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => choose(null)}>Another shot</button>
             </div>
           </div>
 
@@ -475,7 +590,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot" }: Prop
               </dl>
               {!plausible && (
                 <p className="notice notice-error">
-                  That doesn't look like a golf shot. Check "Filmed in" above matches how the clip was shot, and that the circle fits the ball.
+                  That doesn't look like a golf shot. Check {filmedAt != null ? "" : '"Filmed in" above matches how the clip was shot, and '}that the circle fits the ball.
                 </p>
               )}
               <FlightChart path={result.flight.path} carry={result.flight.carry} />
