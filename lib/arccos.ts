@@ -19,6 +19,7 @@ export interface AShot {
   tags?: string[]; // what happened: "Chunk", "Tree", ...
   d?: number; // yards to the pin at the start (tracked rounds; Arccos rounds use the pin position)
   len?: number; // yards hit (tracked rounds)
+  launch?: { mph: number; deg: number }; // ball speed and launch angle measured from a video
 }
 
 export interface AHole {

@@ -12,6 +12,19 @@ Find a golf course, pick your tees, see where your handicap strokes fall, keep s
 - **Track a round** (`/play/<course>`): mark where you hit each shot from, by tapping the hole map or using your location, pick the club, and add putts. Start it from "Track a round" on a course page.
 - **What happened**: note a reason on any shot, tracked or imported (chunk, top, slice, tree, wrong club, or your own words). The stats page shows how often each one happens, with which club, and what it costs in strokes.
 - **Swing** (`/swing`): film or choose a video of one swing and get GolfKit's swing score, findings, coaching and key frames.
+- **Ball tracker** (`/tracker`, or from any shot in a round): film a shot in slo-mo from the side and get its ball speed, launch angle and an estimate of its carry. During a tracked round the numbers are kept with that shot, next to how far it actually went.
+
+## Ball tracker
+
+Works from one slow-motion clip filmed side on, with the phone propped still about three steps away and the first few yards of flight in the picture. You mark the ball while it's at rest; its size (or a length you mark, such as a club on the ground) sets the scale. The clip is then played to find the strike and stepped frame by frame to follow the ball. Everything runs in the browser and the video is never uploaded.
+
+- **Measured**: ball speed and launch angle, from the ball's straight run over the first few yards.
+- **Estimated**: carry and peak height, from a flight model in `lib/flight.ts` that assumes backspin from the club (still air, level ground). A camera can't see spin, curve or direction, so there is no shot shape.
+- **Scale**: setting it from the ball's size is only as good as the fit of the circle; a ball that is 20 pixels across read one pixel out moves the speed by 5%. Marking a known length is steadier.
+- **Frame rate**: choose how the clip was filmed. A slo-mo clip that the phone has exported already slowed down (a 30 frames-a-second file) is read as 240 or 120 frames a second of real time. The strike has to be in the slowed part of the clip.
+- Regular 30 or 60 frames-a-second video shows the ball in too few frames to follow.
+
+`lib/balltrack.ts` holds the image work and `components/BallTracker.tsx` the video stepping. `npm test` checks both libraries. It has been tested on generated clips with a known speed and angle, in Chromium; it has not yet been tested on real footage or on an iPhone.
 
 ## Swing analysis
 

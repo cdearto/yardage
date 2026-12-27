@@ -212,6 +212,7 @@ export default function PlayPage({ params }: { params: Promise<{ id: string }> }
         <section className="play-panel" aria-label={`Shots on hole ${n}`}>
           <p className="muted small">
             Mark where you hit each shot from: tap the map, or use your location when you're standing at the ball.
+            Filmed a shot in slo-mo? Open it under "What happened?" to measure its ball speed.
           </p>
           <div className="drop-actions play-actions">
             {hole.shots.length === 0 && (

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { BallTracker } from "@/components/BallTracker";
+import { estimate } from "@/lib/flight";
 import { type AHole, type AShot, BAG, TAG_GROUPS, clubName, firstPuttIndex, shotLength, toPin } from "@/lib/arccos";
 
 interface Props {
@@ -17,6 +19,7 @@ const PRESET = new Set(TAG_GROUPS.flatMap((g) => g.tags));
 export function ShotList({ hole, onChange, onRemove, editable = false }: Props) {
   const [open, setOpen] = useState<number | null>(null);
   const [custom, setCustom] = useState("");
+  const [measuring, setMeasuring] = useState(false);
   const shots = hole.shots.slice(0, firstPuttIndex(hole));
   if (!shots.length) return null;
 
@@ -58,6 +61,12 @@ export function ShotList({ hole, onChange, onRemove, editable = false }: Props) 
                   {len != null && `went ${Math.round(len)} yd`}
                   {s.pen > 0 && ` · ${s.pen} penalty`}
                 </span>
+                {s.launch && (
+                  <span className="muted small">
+                    {Math.round(s.launch.mph)} mph ball speed · {s.launch.deg.toFixed(1)}° launch · est. carry{" "}
+                    {Math.round(estimate(s.club, s.launch).carry)} yd
+                  </span>
+                )}
               </span>
               <button
                 type="button"
@@ -66,6 +75,7 @@ export function ShotList({ hole, onChange, onRemove, editable = false }: Props) 
                 onClick={() => {
                   setOpen(isOpen ? null : i);
                   setCustom("");
+                  setMeasuring(false);
                 }}
               >
                 {isOpen ? "Done" : s.tags?.length ? "Edit" : "What happened?"}
@@ -111,6 +121,29 @@ export function ShotList({ hole, onChange, onRemove, editable = false }: Props) 
                   <input id={`tag-${hole.n}-${i}`} value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Something else…" maxLength={30} />
                   <button type="submit" className="btn btn-small" disabled={!custom.trim()}>Add</button>
                 </form>
+                <div className="shot-launch">
+                  {measuring ? (
+                    <BallTracker
+                      club={s.club}
+                      saveLabel="Save to this shot"
+                      onSave={(launch) => {
+                        onChange(i, { ...s, launch });
+                        setMeasuring(false);
+                      }}
+                    />
+                  ) : (
+                    <div className="shot-extra">
+                      <button type="button" className="btn btn-small" onClick={() => setMeasuring(true)}>
+                        {s.launch ? "Measure again from a video" : "Measure ball speed from a video"}
+                      </button>
+                      {s.launch && (
+                        <button type="button" className="btn btn-small btn-quiet" onClick={() => onChange(i, { ...s, launch: undefined })}>
+                          Remove measurement
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
                 {editable && (
                   <div className="shot-extra">
                     <label className="field-inline">
