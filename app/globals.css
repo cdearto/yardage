@@ -439,3 +439,5 @@ input[type="checkbox"] { min-height: 0; width: 20px; height: 20px; accent-color:
 .bt-scrub .btn-small { min-width: 44px; min-height: 44px; font-size: 1.2rem; }
 .bt-reading { display: grid; gap: 8px; }
 .bt-reading h3 { font-size: 1.05rem; }
+.bt-swing { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.bt-swing h3 { font-size: 1.05rem; }

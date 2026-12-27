@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BALL_M, type Ball, type Gray, type Sample, type Track, contrast, findTrack, fitBall, movers, toGray } from "@/lib/balltrack";
+import { SwingFromClip } from "@/components/SwingFromClip";
 import { type Launch, analyze, estimate } from "@/lib/flight";
 
 // Measures ball speed and launch angle from one side-on slow-motion clip, in
@@ -109,6 +110,8 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
   const picker = useRef<HTMLInputElement>(null);
   const scratch = useRef<HTMLCanvasElement | null>(null);
   const run = useRef(0);
+  const [clip, setClip] = useState<Blob | null>(null);
+  const [cutting, setCutting] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [lines, setLines] = useState<[XY, XY][]>([]);
   const [draft, setDraft] = useState<[XY, XY] | null>(null);
@@ -197,6 +200,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
   function choose(file: Blob | null, filmedHere: number | null = null) {
     run.current++;
     setFilmedAt(file ? filmedHere : null);
+    setClip(file);
     setUrl(file ? URL.createObjectURL(file) : null);
     setSize(null);
     setBall(null);
@@ -414,7 +418,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
     return { mph, deg, fileFps, slowed, flight: estimate(club, { mph, deg }) };
   }, [raw, pxPerM, rate, club, filmedAt]);
 
-  const busy = phase.kind === "working";
+  const busy = phase.kind === "working" || cutting;
   const step = raw?.frame ?? 1 / 30; // one frame, once the file's frame rate is known
   const stroke = size ? Math.max(2, size.w / 400) : 2;
   const plausible = result && result.mph >= 15 && result.mph <= 215 && result.deg > -5;
@@ -447,6 +451,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
         <>
           <ul className="tips">
             <li>Side on: camera square to your target line, 3 to 5 big steps away, low to the ground.</li>
+            <li>To have the swing analyzed from the same clip, film from the side you face with your whole body and the club in the picture.</li>
             <li>Prop the phone so it stays still, with the ball near the edge of the picture you're hitting away from, so the first few yards of flight are in view.</li>
             <li><b>Film here</b> uses the fastest frame rate your camera gives the browser. A clip from the phone's own camera in <b>Slo-mo</b> is usually faster and more accurate.</li>
           </ul>
@@ -679,6 +684,9 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
                     {saved ? "Saved" : saveLabel}
                   </button>
                 </div>
+              )}
+              {clip && url && (
+                <SwingFromClip key={url} video={video} clip={clip} club={club} strike={raw.track.points[0].t} slowed={result.slowed} onBusy={setCutting} />
               )}
             </div>
           )}
