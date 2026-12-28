@@ -11,10 +11,11 @@ let loading: Promise<PoseLandmarker> | null = null;
 function load(): Promise<PoseLandmarker> {
   loading ??= (async () => {
     const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
-    const files = await FilesetResolver.forVisionTasks("/mediapipe");
+    const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""; // set when the app is served from a subfolder
+    const files = await FilesetResolver.forVisionTasks(`${base}/mediapipe`);
     const make = (delegate: "GPU" | "CPU") =>
       PoseLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: "/models/pose_landmarker_full.task", delegate },
+        baseOptions: { modelAssetPath: `${base}/models/pose_landmarker_full.task`, delegate },
         runningMode: "IMAGE",
         numPoses: 1,
       });

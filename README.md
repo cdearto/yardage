@@ -84,6 +84,10 @@ Dark glass laid over the course at dusk, whatever the phone's own light or dark 
 
 Rough API cost: about 2 cents to open a course, and under a cent per hole map.
 
+## Trying it on a phone
+
+The ball tracker, swing analysis and games need no server, so `.github/workflows/test-site.yml` builds just those pages as plain files and puts them on GitHub Pages at `https://<owner>.github.io/yardage/`. Turn Pages on for the repository with "GitHub Actions" as the source; it then updates on each push. Course search and scorecards are not in that copy, because they need the server and its GolfKit key.
+
 ## Deploying
 
 Any Node host that runs Next.js works. Set `GOLFKIT_API_KEY` as a server-side environment variable. The rate limiter is in-memory, so put a shared limiter in front if you run more than one instance.

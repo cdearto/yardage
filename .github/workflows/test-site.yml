@@ -1,0 +1,48 @@
+name: Test site
+
+# Builds the pages that need no server (ball tracker, swing, games) and puts
+# them on GitHub Pages, so they can be tried on a phone over HTTPS.
+# Needs Pages turned on for the repository with "GitHub Actions" as its source.
+
+on:
+  push:
+    branches: [main, claude/brave-clarke-f008qf]
+    paths-ignore: ["ios/**", "**.md"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build the static pages
+        env:
+          STATIC_SITE: "1"
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+        run: |
+          # Course pages and the GolfKit proxy need a server; leave them out of this copy.
+          rm -rf app/api app/course app/play
+          npx next build
+          touch out/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - id: deploy
+        uses: actions/deploy-pages@v4
