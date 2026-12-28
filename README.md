@@ -72,7 +72,7 @@ Open http://localhost:3000.
 
 ## How it looks
 
-Glass laid over the course. Behind every screen is a soft, out-of-focus aerial of fairway, green, sand and water in the hole maps' own colours; the header, panels and controls are frosted panes on top of it. One type family, Archivo, is used throughout: its normal width for reading and its condensed widths for headings, labels and numbers. Yellow marks whatever is picked out. All of it is in `app/globals.css`. Browsers without backdrop blur get more opaque panes. The font is fetched when the app is built and served by the app itself.
+Dark glass laid over the course at dusk, whatever the phone's own light or dark setting. Behind every screen is a soft, out-of-focus aerial of fairway, green, sand and water; the header, panels and controls are frosted panes on top of it. One type family, Archivo, is used throughout: its normal width for reading and its condensed widths for headings, labels and numbers. Yellow marks whatever is picked out. All of it is in `app/globals.css`. Browsers without backdrop blur get more opaque panes. The font is fetched when the app is built and served by the app itself.
 
 ## How it works
 

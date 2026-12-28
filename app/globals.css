@@ -1,53 +1,53 @@
 /*
-  Yardage is glass laid over the course. Behind everything sits a soft aerial
-  of fairway, green, sand and water, in the hole maps' own colours; panels,
+  Yardage is dark glass laid over the course at dusk. Behind everything sits a
+  soft aerial of fairway, green, sand and water; panels,
   the header and controls are frosted panes on top of it. One type family,
   Archivo: its normal width for reading, condensed for headings, labels and
   numbers. Yellow marks whatever is picked out.
 */
 
 :root {
-  color-scheme: light dark;
-  --paper: #e3efd6;
-  --surface: rgba(255, 255, 255, 0.72);
-  --ink: #0f1613;
-  --muted: #55605a;
-  --line: rgba(15, 22, 19, 0.12);
-  --line-strong: rgba(15, 22, 19, 0.3);
-  --green: #0b5d3b;
-  --green-ink: #ffffff;
-  --green-soft: rgba(11, 93, 59, 0.12);
-  --flag: #c8102e;
-  --focus: #0b5d3b;
-  --band: rgba(255, 255, 255, 0.52);
-  --band-ink: #0f1613;
-  --action: #0f1613;
-  --action-ink: #fafaf6;
+  color-scheme: dark;
+  --paper: #071f17;
+  --surface: rgba(10, 34, 25, 0.6);
+  --ink: #f3efe0;
+  --muted: #a8c0b2;
+  --line: rgba(243, 239, 224, 0.14);
+  --line-strong: rgba(243, 239, 224, 0.36);
+  --green: #ffd23f;
+  --green-ink: #0a2f22;
+  --green-soft: rgba(255, 210, 63, 0.14);
+  --flag: #ff7a66;
+  --focus: #ffd23f;
+  --band: rgba(9, 32, 23, 0.5);
+  --band-ink: #f3efe0;
+  --action: #ffd23f;
+  --action-ink: #0a2f22;
   --mark: #ffd23f;
   --mark-ink: #0f1613;
-  --note: rgba(255, 221, 102, 0.42);
-  --glass: rgba(255, 255, 255, 0.52);
-  --glass-edge: rgba(255, 255, 255, 0.75);
-  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 12px 32px rgba(24, 60, 36, 0.14);
+  --note: rgba(255, 210, 63, 0.16);
+  --glass: rgba(9, 32, 23, 0.5);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 14px 36px rgba(0, 0, 0, 0.35);
   --frost: blur(22px) saturate(170%);
   --scene:
-    radial-gradient(55% 38% at 12% 8%, #c4dba0 0, transparent 70%),
-    radial-gradient(45% 30% at 88% 20%, #9fcbe6 0, transparent 70%),
-    radial-gradient(40% 28% at 78% 78%, #f0e3b6 0, transparent 70%),
-    radial-gradient(60% 40% at 18% 88%, #8fcf92 0, transparent 70%),
-    radial-gradient(50% 35% at 50% 48%, #d9ecc2 0, transparent 75%);
+    radial-gradient(55% 38% at 12% 8%, #1f5a3a 0, transparent 70%),
+    radial-gradient(45% 30% at 88% 20%, #1d4f73 0, transparent 70%),
+    radial-gradient(40% 28% at 78% 78%, #6b5a2c 0, transparent 70%),
+    radial-gradient(60% 40% at 18% 88%, #2f7a45 0, transparent 70%),
+    radial-gradient(50% 35% at 50% 48%, #12402c 0, transparent 75%);
 
-  --m-rough: #9db38a;
-  --m-fairway: #c4dba0;
-  --m-green: #6fbf73;
-  --m-tee: #e4efc9;
-  --m-bunker: #f0e3b6;
-  --m-water: #7fb4d6;
-  --m-line: #17231d;
+  --m-rough: #2c4634;
+  --m-fairway: #3f6b47;
+  --m-green: #63b06a;
+  --m-tee: #55795a;
+  --m-bunker: #cdbf8d;
+  --m-water: #2f6c93;
+  --m-line: #f1f4ee;
   --m-shot: #ffffff;
   --m-shot-case: #17231d;
-  --sg-pos: #0b6b45;
-  --sg-neg: #c2622d;
+  --sg-pos: #7be0a4;
+  --sg-neg: #ff9a6b;
 
   --sans: var(--font-archivo), "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --serif: var(--sans); /* headings and numbers use the same family, condensed */
@@ -55,45 +55,6 @@
   --radius-lg: 24px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #071f17;
-    --surface: rgba(10, 34, 25, 0.6);
-    --ink: #f3efe0;
-    --muted: #a8c0b2;
-    --line: rgba(243, 239, 224, 0.14);
-    --line-strong: rgba(243, 239, 224, 0.36);
-    --green: #ffd23f;
-    --green-ink: #0a2f22;
-    --green-soft: rgba(255, 210, 63, 0.14);
-    --flag: #ff7a66;
-    --focus: #ffd23f;
-    --band: rgba(9, 32, 23, 0.5);
-    --band-ink: #f3efe0;
-    --action: #ffd23f;
-    --action-ink: #0a2f22;
-    --note: rgba(255, 210, 63, 0.16);
-    --glass: rgba(9, 32, 23, 0.5);
-    --glass-edge: rgba(255, 255, 255, 0.14);
-    --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 14px 36px rgba(0, 0, 0, 0.35);
-    --scene:
-      radial-gradient(55% 38% at 12% 8%, #1f5a3a 0, transparent 70%),
-      radial-gradient(45% 30% at 88% 20%, #1d4f73 0, transparent 70%),
-      radial-gradient(40% 28% at 78% 78%, #6b5a2c 0, transparent 70%),
-      radial-gradient(60% 40% at 18% 88%, #2f7a45 0, transparent 70%),
-      radial-gradient(50% 35% at 50% 48%, #12402c 0, transparent 75%);
-
-    --m-rough: #2c4634;
-    --m-fairway: #3f6b47;
-    --m-green: #63b06a;
-    --m-tee: #55795a;
-    --m-bunker: #cdbf8d;
-    --m-water: #2f6c93;
-    --m-line: #f1f4ee;
-    --sg-pos: #7be0a4;
-    --sg-neg: #ff9a6b;
-  }
-}
 
 * { box-sizing: border-box; }
 
@@ -179,13 +140,12 @@ b { font-weight: 700; }
   min-height: 44px; padding: 0 18px;
   border: 1px solid var(--glass-edge); border-radius: 999px;
   background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 2px 8px rgba(24, 60, 36, 0.1);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset, 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 .btn:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .btn:disabled { opacity: 0.4; cursor: default; }
-.btn-primary { background: var(--action); border-color: var(--action); color: var(--action-ink); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 6px 16px rgba(15, 22, 19, 0.22); }
-.btn-primary:hover:not(:disabled) { background: var(--green); border-color: var(--green); color: var(--green-ink); }
-@media (prefers-color-scheme: dark) { .btn-primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--paper); } }
+.btn-primary { background: var(--action); border-color: var(--action); color: var(--action-ink); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 6px 18px rgba(0, 0, 0, 0.35); }
+.btn-primary:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 
 input, select {
   font: inherit; color: var(--ink); background: var(--surface);
@@ -226,8 +186,7 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 .tag-green, .tag-on { background: var(--mark); border-color: var(--mark); color: var(--mark-ink); }
 
 .notice { padding: 12px 16px; border-radius: var(--radius); background-color: var(--note); }
-.notice-error { background: var(--flag); border-color: transparent; color: #ffffff; }
-@media (prefers-color-scheme: dark) { .notice-error { color: #2a0600; } }
+.notice-error { background: var(--flag); border-color: transparent; color: #2a0600; }
 .field-error { color: var(--flag); }
 
 /* Course */
@@ -310,7 +269,7 @@ input::placeholder { color: var(--muted); opacity: 0.8; }
 
 /* Holes */
 .hole-picker { display: flex; flex-wrap: wrap; gap: 6px; }
-.hole-picker .hole-btn { width: 44px; height: 44px; border-color: var(--glass-edge); background: var(--surface); box-shadow: 0 2px 8px rgba(24, 60, 36, 0.1); }
+.hole-picker .hole-btn { width: 44px; height: 44px; border-color: var(--glass-edge); background: var(--surface); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
 .hole-picker .hole-btn:hover { border-color: var(--ink); }
 .hole-picker .hole-btn[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 
