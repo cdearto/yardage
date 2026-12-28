@@ -124,7 +124,7 @@ export default function SwingPage() {
             </select>
           </label>
         </div>
-        <BallTracker club={club} onSwing={done} />
+        <BallTracker club={club} onClub={setClub} onSwing={done} />
         <p className="muted small">
           Playing a round? Track it from the course page, then open a shot and choose "Measure ball speed from a
           video" to keep the numbers with that shot.

@@ -625,6 +625,23 @@ button.cam-chip { cursor: pointer; }
 }
 .cam-seg small { font-weight: 400; font-size: .7rem; opacity: .8; }
 .cam-seg button[aria-pressed="true"] { background: var(--mark, #f2d23c); color: #10130f; }
+.cam-club { padding-right: .35rem; cursor: pointer; }
+.cam-club span { font-weight: 400; opacity: .75; }
+.cam-club select {
+  min-height: 42px;
+  max-width: 11rem;
+  padding: 0 1.6rem 0 .5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cam-club select option, .cam-club select optgroup { color: #10130f; background: #fff; }
+.cam-club:focus-within { outline: 3px solid var(--mark, #f2d23c); outline-offset: 3px; }
+.cam-club select:focus-visible { outline: none; }
 .cam-hint {
   margin: 0;
   max-width: 30rem;

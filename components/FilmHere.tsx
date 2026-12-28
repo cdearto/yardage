@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { BAG_GROUPS } from "@/lib/arccos";
 
 // Films inside the page at the fastest frame rate the camera gives a browser.
 // A web page can't put the phone's camera into its Slo-mo mode.
@@ -33,6 +34,9 @@ type View = "face_on" | "down_the_line";
 interface Props {
   view: View;
   onView: (v: View) => void;
+  club: number | null;
+  /** Without this the club is shown nowhere on the camera. */
+  onClub?: (club: number | null) => void;
   onClip: (clip: Blob, fps: number) => void;
   onClose: () => void;
 }
@@ -40,7 +44,7 @@ interface Props {
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** The camera, taking over the whole screen, with its options laid over the picture. */
-export function FilmHere({ view, onView, onClip, onClose }: Props) {
+export function FilmHere({ view, onView, club, onClub, onClip, onClose }: Props) {
   const [cam, setCam] = useState<{ stream: MediaStream; fps: number } | null>(null);
   const [filming, setFilming] = useState(false);
   const [secs, setSecs] = useState(0);
@@ -153,6 +157,19 @@ export function FilmHere({ view, onView, onClip, onClose }: Props) {
             <button type="button" aria-pressed={view === "face_on"} onClick={() => onView("face_on")}>Side <small>speed and launch</small></button>
             <button type="button" aria-pressed={view === "down_the_line"} onClick={() => onView("down_the_line")}>Behind <small>shot tracer</small></button>
           </div>
+        )}
+        {cam && !filming && onClub && (
+          <label className="cam-chip cam-club">
+            <span>Club</span>
+            <select value={club ?? ""} onChange={(e) => onClub(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Not sure</option>
+              {BAG_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.clubs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
         )}
         {cam && <p className="cam-hint" role="status">{hint}</p>}
         {cam && (

@@ -16,6 +16,8 @@ import type { SwingReport, View } from "@/lib/swing";
 
 interface Props {
   club: number | null;
+  /** Lets the camera screen change the club. */
+  onClub?: (club: number | null) => void;
   /** Shows a save button on the result; called with the measured launch. */
   onSave?: (launch: Launch) => void;
   saveLabel?: string;
@@ -38,7 +40,7 @@ type XY = [number, number];
 const RATE_KEY = "yardage:tracker:rate";
 const RATE_BEHIND_KEY = "yardage:tracker:rate-behind";
 
-export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual = null, onSwing }: Props) {
+export function BallTracker({ club, onClub, onSave, saveLabel = "Save this shot", actual = null, onSwing }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number; dur: number } | null>(null);
   const [at, setAt] = useState(0);
@@ -245,7 +247,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
     <div className="bt">
       <input ref={picker} type="file" accept="video/mp4,video/quicktime,video/webm,.mov,.mp4" hidden onChange={(e) => choose(e.target.files?.[0] ?? null)} />
       {!url && filmHere ? (
-        <FilmHere view={view} onView={setView} onClip={(clip, fps) => { setFilmHere(false); choose(clip, fps); }} onClose={closeCamera} />
+        <FilmHere view={view} onView={setView} club={club} onClub={onClub} onClip={(clip, fps) => { setFilmHere(false); choose(clip, fps); }} onClose={closeCamera} />
       ) : !url ? (
         <>
           <ul className="tips">
