@@ -1,6 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Archivo } from "next/font/google";
 import Link from "next/link";
+import { NavLinks } from "@/components/NavLinks";
 import "./globals.css";
+
+// One family for everything: its width axis gives the condensed headings and numbers.
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Yardage — scorecards and hole maps",
@@ -12,14 +17,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f0e6" },
-    { media: "(prefers-color-scheme: dark)", color: "#10171a" },
+    { media: "(prefers-color-scheme: light)", color: "#0b5d3b" },
+    { media: "(prefers-color-scheme: dark)", color: "#06241a" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={archivo.variable}>
       <body>
         <header className="site-header">
           <Link href="/" className="wordmark">
@@ -30,13 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </svg>
             Yardage
           </Link>
-          <nav aria-label="Main">
-            <Link href="/">Courses</Link>
-            <Link href="/stats">My stats</Link>
-            <Link href="/swing">Swing</Link>
-            <Link href="/tracker">Ball tracker</Link>
-            <Link href="/games">Games</Link>
-          </nav>
+          <NavLinks />
         </header>
         <main className="page">{children}</main>
         <footer className="site-footer">

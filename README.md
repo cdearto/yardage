@@ -70,6 +70,10 @@ npm run dev
 
 Open http://localhost:3000.
 
+## How it looks
+
+Light mode is a scorecard and dark mode is a leaderboard. One type family, Archivo, is used throughout: its normal width for reading and its condensed widths for headings, labels and numbers. Sections are divided by ink rules, not boxes; corners are square; a green band runs across the top; and yellow marks whatever is picked out. All of it is in `app/globals.css`. The font is fetched when the app is built and served by the app itself.
+
 ## How it works
 
 - `app/api/golf/[tool]/route.ts` is the only place the API key is used. The browser calls this route, which forwards an allowlist of cheap read-only GolfKit tools and has a small per-client rate limit.
