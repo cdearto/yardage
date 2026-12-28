@@ -21,6 +21,15 @@ An iPhone app that films at 240 frames a second and does the ball tracking and s
 
 The ball tracker and the swing analysis share one page and one video: load a clip, then track the ball, read the swing, or both. When the ball has been tracked, the swing analysis uses that strike as impact.
 
+### Shot tracer, filmed from behind
+
+Choose "Behind (down the line)" and the tracker draws the ball's flight over the video with a yardage counter, the way broadcast tracers do.
+
+- **Filming**: phone held still a few steps behind the ball, with the ball and the sky above the target in the picture. Ordinary video is fine.
+- **Two taps**: the ball at rest, then a point on the ground far away where you aimed (the flag, the far end of the fairway). The ball's size gives how far the phone is from it; the far point gives level and the aim line.
+- **How the line is made**: from behind, the ball is soon a pixel wide and then gone, so it can't be followed to the ground. The tracker finds it in the frames where it shows, then finds the one flight (speed, launch, start direction) whose path through this camera passes through those sightings (`lib/tracer.ts`). That flight is drawn on to where it would land.
+- **How far to trust it**: on made-up test clips with a known flight the carry came out 6% short with no club chosen and 7% long with the right club chosen. Real clips will be rougher: it assumes the phone's main 1x camera, still air and level ground, and it has not been tried on a real course yet. It shows no curve, since side spin isn't measured.
+
 Works from one clip filmed side on, with the phone propped still three to five steps away and the first few yards of flight in the picture. You mark the ball while it's at rest, and its size sets the scale. The clip is then played to find the strike and stepped frame by frame to follow the ball. Everything runs in the browser and the video is never uploaded.
 
 - **Film here** records inside the page at the fastest frame rate the camera gives the browser, and says what that rate is. A web page can't switch the phone's camera into its Slo-mo mode, and browsers commonly offer 60 frames a second or fewer, which gives a rougher reading from only a few frames of flight. A clip filmed with the phone's own camera in Slo-mo and then chosen here is more accurate.

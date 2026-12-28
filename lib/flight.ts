@@ -131,3 +131,32 @@ export function analyze(club: number | null, l: Launch, actual: number | null = 
   }
   return out;
 }
+
+/** Where the ball is at each of `times` (seconds after launch): metres downrange and metres up. Stays put once it lands. */
+export function positions(l: Launch, rpm: number, times: number[]): { x: Float64Array; y: Float64Array; land: number } {
+  const v0 = l.mph * MPH;
+  const a = (l.deg * Math.PI) / 180;
+  let vx = v0 * Math.cos(a), vy = v0 * Math.sin(a), x = 0, y = 0, t = 0, land = Infinity;
+  let w = (rpm * 2 * Math.PI) / 60;
+  const dt = 0.005;
+  const xs = new Float64Array(times.length), ys = new Float64Array(times.length);
+  for (let i = 0; i < times.length; i++) {
+    while (t < times[i] && land === Infinity) {
+      const s = Math.hypot(vx, vy);
+      const spin = (w * R) / s;
+      const cd = 0.135 + 0.29 * spin;
+      const cl = (0.205 * spin) / (0.106 + spin);
+      const k = (0.5 * RHO * AREA * s) / M;
+      vx += -k * (cd * vx + cl * vy) * dt;
+      vy += (-G + k * (cl * vx - cd * vy)) * dt;
+      x += vx * dt;
+      y += vy * dt;
+      w *= Math.exp(-dt / 25);
+      t += dt;
+      if (y <= 0 && t > dt) { y = 0; land = t; }
+    }
+    xs[i] = x;
+    ys[i] = y;
+  }
+  return { x: xs, y: ys, land };
+}
