@@ -223,25 +223,32 @@ public func specks(_ cur: Gray, ref: Gray, thresh: Int, maxArea: Double) -> [Blo
     let w = cur.w, h = cur.h
     guard ref.w == w, ref.h == h else { return [] }
     var mask = [UInt8](repeating: 0, count: w * h)
-    for i in 0..<(w * h) where abs(Int(cur.d[i]) - Int(ref.d[i])) > thresh { mask[i] = 1 }
     var out: [Blob] = []
     var stack: [Int] = []
-    for start in 0..<(w * h) where mask[start] == 1 {
-        var area = 0, sx = 0, sy = 0
-        mask[start] = 2
-        stack.append(start)
-        while let q = stack.popLast() {
-            let x = q % w, y = q / w
-            area += 1
-            sx += x
-            sy += y
-            if x > 0 && mask[q - 1] == 1 { mask[q - 1] = 2; stack.append(q - 1) }
-            if x < w - 1 && mask[q + 1] == 1 { mask[q + 1] = 2; stack.append(q + 1) }
-            if y > 0 && mask[q - w] == 1 { mask[q - w] = 2; stack.append(q - w) }
-            if y < h - 1 && mask[q + w] == 1 { mask[q + w] = 2; stack.append(q + w) }
-        }
-        if Double(area) <= maxArea {
-            out.append(Blob(x: Double(sx) / Double(area) + 0.5, y: Double(sy) / Double(area) + 0.5, area: Double(area)))
+    // Raw pointers: this runs over every pixel of every frame after the strike.
+    cur.d.withUnsafeBufferPointer { a in
+        ref.d.withUnsafeBufferPointer { b in
+            mask.withUnsafeMutableBufferPointer { m in
+                for i in 0..<(w * h) where abs(Int(a[i]) - Int(b[i])) > thresh { m[i] = 1 }
+                for start in 0..<(w * h) where m[start] == 1 {
+                    var area = 0, sx = 0, sy = 0
+                    m[start] = 2
+                    stack.append(start)
+                    while let q = stack.popLast() {
+                        let x = q % w, y = q / w
+                        area += 1
+                        sx += x
+                        sy += y
+                        if x > 0 && m[q - 1] == 1 { m[q - 1] = 2; stack.append(q - 1) }
+                        if x < w - 1 && m[q + 1] == 1 { m[q + 1] = 2; stack.append(q + 1) }
+                        if y > 0 && m[q - w] == 1 { m[q - w] = 2; stack.append(q - w) }
+                        if y < h - 1 && m[q + w] == 1 { m[q + w] = 2; stack.append(q + w) }
+                    }
+                    if Double(area) <= maxArea {
+                        out.append(Blob(x: Double(sx) / Double(area) + 0.5, y: Double(sy) / Double(area) + 0.5, area: Double(area)))
+                    }
+                }
+            }
         }
     }
     return Array(out.sorted { $0.area > $1.area }.prefix(80))
@@ -297,9 +304,11 @@ public func followFlight(url: URL, ball: Ball, from: Double, alive: () -> Bool =
             goneAt = t
             impact = (lastPresent + t) / 2
         }
+        // At 240 frames a second every other frame is plenty for the fit.
+        if let last = samples.last, t - last.t < 0.0075 { continue }
         let blobs = specks(gray.shrunk(by: n), ref: ref, thresh: thresh, maxArea: maxArea)
         samples.append(Sample(t: t, blobs: blobs.map { Blob(x: $0.x / k, y: $0.y / k, area: $0.area / (k * k)) }))
-        if t - impact > 2.5 || samples.count >= 400 { break }
+        if t - impact > 2.5 { break }
     }
     guard goneAt != nil, samples.count >= 5, times.count >= 3 else { throw FollowError.neverLeft }
     let gaps = zip(times.dropFirst(), times).map { $0 - $1 }.sorted()

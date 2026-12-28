@@ -21,7 +21,7 @@ xcodegen generate
 open Yardage.xcodeproj
 ```
 
-In Xcode, select the Yardage target, open Signing & Capabilities, and choose your team. Plug in the iPhone, pick it as the destination, and press Run. With a free Apple ID the app needs reinstalling every seven days.
+In Xcode, select the Yardage target, open Signing & Capabilities, and choose your team. Plug in the iPhone, pick it as the destination, and press Run. Run uses the optimised (Release) build, because tracking is many times slower without it. With a free Apple ID the app needs reinstalling every seven days.
 
 ## How it's put together
 

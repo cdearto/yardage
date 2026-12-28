@@ -31,4 +31,4 @@ schemes:
       targets:
         Yardage: all
     run:
-      config: Debug
+      config: Release  # the frame-by-frame work is many times slower unoptimised
