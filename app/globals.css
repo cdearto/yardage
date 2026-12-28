@@ -8,7 +8,7 @@
 
 :root {
   color-scheme: dark;
-  --paper: #071f17;
+  --paper: #08231a;
   --surface: rgba(10, 34, 25, 0.6);
   --ink: #f3efe0;
   --muted: #a8c0b2;
@@ -29,13 +29,12 @@
   --glass: rgba(9, 32, 23, 0.5);
   --glass-edge: rgba(255, 255, 255, 0.14);
   --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 14px 36px rgba(0, 0, 0, 0.35);
-  --frost: blur(22px) saturate(170%);
+  --frost: blur(22px) saturate(120%);
   --scene:
-    radial-gradient(55% 38% at 12% 8%, #1f5a3a 0, transparent 70%),
-    radial-gradient(45% 30% at 88% 20%, #1d4f73 0, transparent 70%),
-    radial-gradient(40% 28% at 78% 78%, #6b5a2c 0, transparent 70%),
-    radial-gradient(60% 40% at 18% 88%, #2f7a45 0, transparent 70%),
-    radial-gradient(50% 35% at 50% 48%, #12402c 0, transparent 75%);
+    radial-gradient(90% 60% at 8% 0%, rgba(30, 84, 56, 0.5) 0, transparent 100%),
+    radial-gradient(80% 55% at 95% 12%, rgba(22, 62, 70, 0.42) 0, transparent 100%),
+    radial-gradient(75% 50% at 85% 85%, rgba(58, 66, 44, 0.3) 0, transparent 100%),
+    radial-gradient(90% 60% at 10% 95%, rgba(32, 90, 56, 0.4) 0, transparent 100%);
 
   --m-rough: #2c4634;
   --m-fairway: #3f6b47;
