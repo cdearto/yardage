@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Gray, type Sample, contrast, findTrack, fitBall, movers } from "./balltrack.ts";
+import { BAG } from "./arccos.ts";
 import { analyze, assumedSpin, estimate, fly } from "./flight.ts";
 
 test("tour-average launches carry about their tour-average distance", () => {
@@ -79,4 +80,15 @@ test("reads a shot against what is usual for the club", () => {
   assert.match(analyze(8, { mph: 105, deg: 17 })[1], /usual window/);
   assert.equal(analyze(8, { mph: 105, deg: 17 }).length, 2);
   assert.match(analyze(null, { mph: 105, deg: 17 })[0], /Choose the club/);
+});
+
+test("every club in the bag has its own spin and a sensible carry order", () => {
+  assert.ok(BAG.length >= 26);
+  assert.equal(new Set(BAG.map(([id]) => id)).size, BAG.length);
+  for (const [id, name] of BAG) {
+    // With no row of its own a club would fall back to the nearest launch angle, as "not sure" does.
+    assert.notEqual(analyze(id, { mph: 120, deg: 14 })[0].includes("Choose the club"), true, name);
+  }
+  assert.equal(assumedSpin(112, { mph: 146, deg: 10 }), 4450); // 3 hybrid at its own usual speed
+  assert.ok(assumedSpin(103, { mph: 140, deg: 11 }) > assumedSpin(101, { mph: 140, deg: 11 })); // a 7 wood spins more than a 2 wood
 });

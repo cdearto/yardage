@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BallTracker } from "@/components/BallTracker";
 import { estimate } from "@/lib/flight";
-import { type AHole, type AShot, BAG, TAG_GROUPS, clubName, firstPuttIndex, shotLength, toPin } from "@/lib/arccos";
+import { type AHole, type AShot, BAG_GROUPS, TAG_GROUPS, clubName, firstPuttIndex, shotLength, toPin } from "@/lib/arccos";
 
 interface Props {
   hole: AHole;
@@ -48,8 +48,10 @@ export function ShotList({ hole, onChange, onRemove, editable = false }: Props) 
                     onChange={(e) => onChange(i, { ...s, club: e.target.value ? Number(e.target.value) : null })}
                   >
                     <option value="">Club…</option>
-                    {BAG.map(([id, name]) => (
-                      <option key={id} value={id}>{name}</option>
+                    {BAG_GROUPS.map((g) => (
+                      <optgroup key={g.label} label={g.label}>
+                        {g.clubs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                      </optgroup>
                     ))}
                   </select>
                 ) : (

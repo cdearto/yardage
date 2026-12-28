@@ -23,24 +23,31 @@ export interface Flight {
   time: number; // seconds in the air
 }
 
-// Tour averages per club: [club id from BAG, ball speed mph, launch deg, spin rpm].
-// Wedge rows beyond the pitching wedge are assumptions, not published averages.
+// Per club: [club id from BAG, ball speed mph, launch deg, spin rpm]. The
+// first block is tour averages. The second is filled in between those for the
+// clubs that have no published average, so treat it as a reasonable guess.
 const TOUR: [number, number, number, number][] = [
   [1, 167, 10.9, 2686], [2, 158, 9.2, 3655], [3, 152, 9.4, 4350], [4, 146, 10.2, 4437],
-  [5, 137, 11.0, 4836], [6, 132, 12.1, 5361], [7, 127, 14.1, 6231], [8, 120, 16.3, 7097],
+  [123, 142, 10.4, 4630], [5, 137, 11.0, 4836], [6, 132, 12.1, 5361], [7, 127, 14.1, 6231], [8, 120, 16.3, 7097],
   [9, 115, 18.1, 7998], [10, 109, 20.4, 8647], [11, 102, 24.2, 9304],
+
+  [101, 163, 10.0, 3150], [102, 155, 9.3, 4000], [103, 148, 10.4, 4550], [104, 144, 11.4, 4800],
+  [111, 149, 9.8, 4150], [112, 146, 10.2, 4437], [113, 142, 10.8, 4700], [114, 138, 11.6, 5000], [115, 133, 12.6, 5500],
+  [35, 146, 10.0, 4300], [122, 146, 10.0, 4300],
   [44, 93, 27, 9900], [42, 86, 30, 10300], [45, 79, 33, 10500],
 ];
+
+const PUBLISHED = 12; // rows in the first block
 
 /**
  * Assumed backspin in rpm. With a club: that club's tour spin, scaled by ball
  * speed (spin rises with clubhead speed for the same delivery). Without one:
- * the club whose tour launch angle is nearest.
+ * the club, among those with a published average, whose launch angle is nearest.
  */
 export function assumedSpin(club: number | null, l: Launch): number {
   const row =
     TOUR.find((r) => r[0] === club) ??
-    TOUR.reduce((a, r) => (Math.abs(r[2] - l.deg) < Math.abs(a[2] - l.deg) ? r : a));
+    TOUR.slice(0, PUBLISHED).reduce((a, r) => (Math.abs(r[2] - l.deg) < Math.abs(a[2] - l.deg) ? r : a));
   const rpm = row[3] * (club == null ? 1 : l.mph / row[1]);
   return Math.round(Math.min(12000, Math.max(1200, rpm)) / 50) * 50;
 }

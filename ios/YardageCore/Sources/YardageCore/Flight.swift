@@ -31,12 +31,26 @@ public struct Club: Identifiable, Hashable {
     let rpm: Double  // tour-average spin
 }
 
-/// Tour averages per club. The wedge rows beyond the pitching wedge are assumptions.
+/// Clubs in bag order. Woods, hybrids and long irons without a published tour
+/// average are filled in between the ones that have one, as are the wedges
+/// beyond the pitching wedge.
 public let clubs: [Club] = [
     Club(id: 1, name: "Driver", mph: 167, deg: 10.9, rpm: 2686),
+    Club(id: 101, name: "2 Wood", mph: 163, deg: 10.0, rpm: 3150),
     Club(id: 2, name: "3 Wood", mph: 158, deg: 9.2, rpm: 3655),
+    Club(id: 102, name: "4 Wood", mph: 155, deg: 9.3, rpm: 4000),
     Club(id: 3, name: "5 Wood", mph: 152, deg: 9.4, rpm: 4350),
-    Club(id: 4, name: "Hybrid", mph: 146, deg: 10.2, rpm: 4437),
+    Club(id: 103, name: "7 Wood", mph: 148, deg: 10.4, rpm: 4550),
+    Club(id: 104, name: "9 Wood", mph: 144, deg: 11.4, rpm: 4800),
+    Club(id: 111, name: "2 Hybrid", mph: 149, deg: 9.8, rpm: 4150),
+    Club(id: 112, name: "3 Hybrid", mph: 146, deg: 10.2, rpm: 4437),
+    Club(id: 113, name: "4 Hybrid", mph: 142, deg: 10.8, rpm: 4700),
+    Club(id: 114, name: "5 Hybrid", mph: 138, deg: 11.6, rpm: 5000),
+    Club(id: 115, name: "6 Hybrid", mph: 133, deg: 12.6, rpm: 5500),
+    Club(id: 4, name: "Hybrid, other", mph: 146, deg: 10.2, rpm: 4437),
+    Club(id: 35, name: "Driving Iron", mph: 146, deg: 10.0, rpm: 4300),
+    Club(id: 122, name: "2 Iron", mph: 146, deg: 10.0, rpm: 4300),
+    Club(id: 123, name: "3 Iron", mph: 142, deg: 10.4, rpm: 4630),
     Club(id: 5, name: "4 Iron", mph: 137, deg: 11.0, rpm: 4836),
     Club(id: 6, name: "5 Iron", mph: 132, deg: 12.1, rpm: 5361),
     Club(id: 7, name: "6 Iron", mph: 127, deg: 14.1, rpm: 6231),
@@ -52,7 +66,9 @@ public let clubs: [Club] = [
 /// Assumed backspin in rpm. With a club: that club's tour spin, scaled by ball
 /// speed. Without one: the club whose tour launch angle is nearest.
 public func assumedSpin(_ club: Club?, _ l: Launch) -> Double {
-    let row = club ?? clubs.min { abs($0.deg - l.deg) < abs($1.deg - l.deg) }!
+    // With no club chosen, guess from the clubs that have a published tour average.
+    let published: Set<Int> = [1, 2, 3, 4, 123, 5, 6, 7, 8, 9, 10, 11]
+    let row = club ?? clubs.filter { published.contains($0.id) }.min { abs($0.deg - l.deg) < abs($1.deg - l.deg) }!
     let rpm = row.rpm * (club == nil ? 1 : l.mph / row.mph)
     return (min(12000, max(1200, rpm)) / 50).rounded() * 50
 }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { DataView } from "@/components/DataView";
 import { BallTracker } from "@/components/BallTracker";
-import { BAG, clubName } from "@/lib/arccos";
+import { BAG_GROUPS, clubName } from "@/lib/arccos";
 import { GolfError, call } from "@/lib/golfkit";
 import type { SwingReport } from "@/lib/swing";
 
@@ -116,7 +116,11 @@ export default function SwingPage() {
             <span>Club, for the carry estimate</span>
             <select value={club ?? ""} onChange={(e) => setClub(e.target.value ? Number(e.target.value) : null)}>
               <option value="">Not sure</option>
-              {BAG.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              {BAG_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.clubs.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </optgroup>
+              ))}
             </select>
           </label>
         </div>
