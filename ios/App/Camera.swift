@@ -151,7 +151,7 @@ struct CameraScreen: View {
                 Text("Filming. Hit your shot, then come back and stop. It stops by itself after a minute.")
             } else {
                 Text(camera.fps > 0 ? "Filming at \(Int(camera.fps)) frames a second." : "Opening the camera…")
-                Text("Side on, 3 to 5 big steps away, phone propped still. Keep the ball near the edge you're hitting away from; for swing analysis, your whole body in the picture.")
+                Text("For ball speed: side on, 3 to 5 big steps away, the ball near the edge you're hitting away from. For a shot tracer: a few steps behind the ball, with the ball and the sky above your target in the picture. Either way, phone propped still.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }

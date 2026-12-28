@@ -21,6 +21,86 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(reading(seven, Launch(mph: 105, deg: 17)).count, 2)
     }
 
+    // MARK: shot tracer
+
+    /// A phone 3 m behind the ball and 1 m up, in a 1080 x 1920 picture, and what it sees.
+    func tracerScene() -> (truth: TraceCamera, ball: Ball, farX: Double, farY: Double) {
+        let f = 1920.0 / 2 / tan(65 * Double.pi / 360)
+        let truth = TraceCamera(w: 1080, h: 1920, f: f, back: 3, up: 1, yaw: -0.05, pitch: 0.06)
+        let b = project(truth, x: 0, y: 0, z: 0)!
+        let flag = project(truth, x: 8, y: 0, z: 250)!
+        return (truth, Ball(x: b.x, y: b.y, r: f * 0.021335 / hypot(3, 1)), flag.x, flag.y)
+    }
+
+    func testFindsTheCameraFromTheBallAndAFarPoint() {
+        let s = tracerScene()
+        let cam = traceCamera(width: 1080, height: 1920, ball: s.ball, farX: s.farX, farY: s.farY)
+        XCTAssertEqual(cam.back, 3, accuracy: 0.05)
+        XCTAssertEqual(cam.up, 1, accuracy: 0.05)
+        XCTAssertEqual(cam.pitch, 0.06, accuracy: 0.006)
+        XCTAssertEqual(cam.aim, atan(8.0 / 253) * 180 / Double.pi, accuracy: 0.3)
+        let at = project(cam, x: 0, y: 0, z: 0)!
+        XCTAssertEqual(at.x, s.ball.x, accuracy: 1)
+        XCTAssertEqual(at.y, s.ball.y, accuracy: 1)
+        XCTAssertLessThan(project(cam, x: 0, y: 0, z: 50)!.y, at.y)
+    }
+
+    func testFitsAFlightToWhereTheBallWasSeen() throws {
+        let s = tracerScene()
+        let cam = traceCamera(width: 1080, height: 1920, ball: s.ball, farX: s.farX, farY: s.farY)
+        let driver = clubs[0]
+        let spin: (Launch) -> Double = { assumedSpin(driver, $0) }
+        let truth = Launch(mph: 150, deg: 12)
+        let times = (0..<90).map { (Double($0) + 0.5) / 60 }
+        let p = positions(truth, rpm: spin(truth), at: times)
+        let side = 3 * Double.pi / 180
+        var seen: [Sample] = []
+        var clutter: [Sample] = []
+        for i in times.indices {
+            var blobs = [Blob(x: Double(200 + (i * 97) % 300), y: Double(1500 + (i * 53) % 200), area: 4), Blob(x: Double(420 + (i * 31) % 40), y: Double(1200 + (i * 17) % 300), area: 6)]
+            clutter.append(Sample(t: times[i], blobs: blobs))
+            if let at = project(cam, x: p.x[i] * sin(side), y: p.y[i], z: p.x[i] * cos(side)) {
+                blobs.append(Blob(x: at.x + (i % 2 == 0 ? -0.7 : 0.7), y: at.y + (i % 3 == 0 ? -0.5 : 0.5), area: 2))
+            }
+            seen.append(Sample(t: times[i], blobs: blobs))
+        }
+        let tr = try XCTUnwrap(fitTrace(seen, camera: cam, spin: spin, tol: 14))
+        let carry = fly(truth, rpm: spin(truth)).carry
+        print("RESULT fitted flight: \(String(format: "%.0f mph, %.1f deg, side %.1f, carry %.0f v %.0f", tr.mph, tr.deg, tr.side, tr.carry, carry)) in \(tr.seen) frames")
+        XCTAssertEqual(tr.mph, 150, accuracy: 8)
+        XCTAssertEqual(tr.deg, 12, accuracy: 1.5)
+        XCTAssertEqual(tr.side, 3, accuracy: 1)
+        XCTAssertEqual(tr.carry, carry, accuracy: carry * 0.08)
+        XCTAssertGreaterThan(tr.points.count, 100)
+        XCTAssertNil(fitTrace(clutter, camera: cam, spin: spin, tol: 14))
+    }
+
+    /// A generated clip filmed from behind: 150 mph at 12 degrees, starting 2 degrees right, carrying 234 yards.
+    func testTracesAShotFilmedFromBehind() async throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "behind60", withExtension: "mp4", subdirectory: "Clips"))
+        let reader = try await FrameReader(url: url)
+        let first = try XCTUnwrap(reader.next())
+        reader.cancel()
+        let patch = first.gray.crop(x: 411 - 60, y: 1044 - 60, w: 120, h: 120)
+        let fit = try XCTUnwrap(fitBall(patch.gray, x: 60, y: 60))
+        let ball = Ball(x: fit.x + Double(patch.x), y: fit.y + Double(patch.y), r: fit.r)
+        let got = try await followFlight(url: url, ball: ball, from: 0)
+        let sighted = try XCTUnwrap(got)
+        XCTAssertEqual(sighted.impact, 72.4 / 60, accuracy: 0.02)
+        XCTAssertEqual(sighted.frame, 1.0 / 60, accuracy: 0.001)
+        let cam = traceCamera(width: reader.info.width, height: reader.info.height, ball: ball, farX: 410.7, farY: 704.7)
+        let driver = clubs[0]
+        let samples = sighted.samples.map { Sample(t: $0.t - sighted.impact, blobs: $0.blobs) }
+        let found = fitTrace(samples, camera: cam, spin: { assumedSpin(driver, $0) }, tol: max(8, 1280 * 0.008))
+        print("RESULT behind60: ball \(ball), camera \(String(format: "%.2f m back, %.2f m up", cam.back, cam.up)), \(sighted.samples.count) frames after impact at \(String(format: "%.3f", sighted.impact)) s")
+        let tr = try XCTUnwrap(found)
+        print("RESULT behind60 trace: \(String(format: "%.0f mph, %.1f deg, side %.1f v aim %.1f, carry %.0f yd", tr.mph, tr.deg, tr.side, cam.aim, tr.carry)) from \(tr.seen) frames")
+        XCTAssertEqual(cam.back, 3, accuracy: 0.4)
+        XCTAssertEqual(tr.carry, 234, accuracy: 234 * 0.2)
+        XCTAssertEqual(tr.side - cam.aim, 2, accuracy: 1.5)
+        XCTAssertGreaterThanOrEqual(tr.seen, 20)
+    }
+
     // MARK: ball finding
 
     func scene(_ w: Int, _ h: Int, _ discs: [(Double, Double, Double)]) -> Gray {

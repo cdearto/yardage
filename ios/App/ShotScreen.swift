@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import YardageCore
 
@@ -16,10 +17,11 @@ struct ShotScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 picture
                 scrubber
-                if shot.followed == nil { marking }
+                if shot.followed == nil && shot.sighted == nil { marking }
                 if let message = shot.working { ProgressView(message) }
                 if let message = shot.failure { Text(message).foregroundStyle(.red) }
                 if let launch = shot.launch { results(launch) }
+                if shot.sighted != nil { traced }
             }
             .padding()
         }
@@ -35,6 +37,7 @@ struct ShotScreen: View {
             Image(decorative: image, scale: 1)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
+                .overlay { if shot.playing { PlayerView(player: shot.player) } }
                 .overlay {
                     GeometryReader { geo in
                         let k = Double(geo.size.width) / Double(info.width)  // screen points per video pixel
@@ -53,7 +56,38 @@ struct ShotScreen: View {
                                     ctx.stroke(path, with: .color(pink), lineWidth: 2)
                                     for p in track.points { ring(p.x, p.y, ball.r, .white) }
                                 }
-                                ring(ball.x, ball.y, ball.r, pink)
+                                if shot.trace == nil { ring(ball.x, ball.y, ball.r, pink) }
+                            }
+                            if let far = shot.far, shot.trace == nil {
+                                let fx = Double(far.x) * k, fy = Double(far.y) * k
+                                var cross = Path()
+                                cross.move(to: CGPoint(x: fx - 12, y: fy))
+                                cross.addLine(to: CGPoint(x: fx + 12, y: fy))
+                                cross.move(to: CGPoint(x: fx, y: fy - 12))
+                                cross.addLine(to: CGPoint(x: fx, y: fy + 12))
+                                cross.addEllipse(in: CGRect(x: fx - 6, y: fy - 6, width: 12, height: 12))
+                                ctx.stroke(cross, with: .color(.yellow), lineWidth: 1.5)
+                            }
+                            if let trace = shot.trace {
+                                // The line so far, and the yards counted up beside its tip.
+                                let shown = shot.flightT.map { now in trace.points.filter { $0.t <= now } } ?? trace.points
+                                if let tip = shown.last {
+                                    var path = Path()
+                                    path.addLines(shown.map { CGPoint(x: $0.x * k, y: $0.y * k) })
+                                    let red = Color(red: 1, green: 0.18, blue: 0.33)
+                                    let style = StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round)
+                                    ctx.stroke(path, with: .color(red.opacity(0.35)), style: style)
+                                    ctx.stroke(path, with: .color(red), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                                    let width = Double(geo.size.width), height = Double(geo.size.height)
+                                    let tx = min(width - 70, max(8, tip.x * k + 14))
+                                    let ty = min(height - 20, max(44, tip.y * k))
+                                    ctx.draw(
+                                        Text("YDS").font(.caption2.bold()).foregroundColor(.white.opacity(0.85)),
+                                        at: CGPoint(x: tx, y: ty - 30), anchor: .leading)
+                                    ctx.draw(
+                                        Text("\(Int(tip.yd.rounded()))").font(.system(size: 30, weight: .heavy)).foregroundColor(.white),
+                                        at: CGPoint(x: tx, y: ty - 8), anchor: .leading)
+                                }
                             }
                             for (a, b) in shot.lines + (draft.map { [$0] } ?? []) {
                                 let ax = Double(a.x) * k, ay = Double(a.y) * k, bx = Double(b.x) * k, by = Double(b.y) * k
@@ -83,7 +117,7 @@ struct ShotScreen: View {
                                     if drawing {
                                         if let line = draft, moved > 12 { shot.lines.append(line) }
                                         draft = nil
-                                    } else if moved < 10 && shot.followed == nil {
+                                    } else if moved < 10 && shot.followed == nil && shot.sighted == nil {
                                         let x = Double(g.location.x) / k, y = Double(g.location.y) / k
                                         Task { await shot.mark(x: x, y: y) }
                                     }
@@ -126,6 +160,17 @@ struct ShotScreen: View {
     // MARK: marking the ball
 
     @ViewBuilder private var marking: some View {
+        Picker("Filmed from", selection: $shot.behind) {
+            Text("The side").tag(false)
+            Text("Behind").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .onChange(of: shot.behind) { shot.far = nil }
+        Text(shot.behind
+            ? "From behind you get a shot tracer: the ball's flight drawn over the video, with the yards."
+            : "From the side you get ball speed and launch angle, measured.")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
         if let ball = shot.ball {
             HStack(alignment: .top, spacing: 12) {
                 closeUp(ball)
@@ -144,9 +189,20 @@ struct ShotScreen: View {
                 Text("Not sure").tag(Club?.none)
                 ForEach(clubs) { club in Text(club.name).tag(Club?.some(club)) }
             }
-            Button("Track this shot") { shot.track() }
-                .buttonStyle(.borderedProminent)
-                .disabled(shot.working != nil)
+            if shot.behind {
+                if shot.far == nil {
+                    Text("Now tap where you aimed, on the ground far away: the flag, or the far end of the fairway.")
+                } else {
+                    Button("Move the aim point") { shot.far = nil }.buttonStyle(.bordered)
+                }
+                Button("Trace this shot") { shot.traceShot() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(shot.working != nil || shot.far == nil)
+            } else {
+                Button("Track this shot") { shot.track() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(shot.working != nil)
+            }
         } else {
             Text("Move to a moment before the swing with the ball at rest, then tap the ball.")
         }
@@ -166,6 +222,54 @@ struct ShotScreen: View {
     }
 
     // MARK: results
+
+    /// What a shot filmed from behind gave: the tracer's numbers and its playback.
+    @ViewBuilder private var traced: some View {
+        if let trace = shot.trace, let cam = shot.traceCamera {
+            let off = trace.side - cam.aim
+            Button(shot.playing ? "Stop" : "Play the tracer") {
+                if shot.playing { shot.stopTracer() } else { shot.playTracer() }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(shot.working != nil)
+            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
+                GridRow {
+                    stat("Carry, estimated", "\(Int(trace.carry.rounded())) yd")
+                    stat("Ball speed, estimated", "\(Int(trace.mph.rounded())) mph")
+                }
+                GridRow {
+                    stat("Launch", "\(Int(trace.deg.rounded()))°")
+                    stat("Started", abs(off) < 0.75 ? "On line" : "\(Int(abs(off).rounded()))° \(off > 0 ? "right" : "left")")
+                }
+            }
+            Picker("Club", selection: $shot.club) {
+                Text("Not sure").tag(Club?.none)
+                ForEach(clubs) { club in Text(club.name).tag(Club?.some(club)) }
+            }
+            .onChange(of: shot.club) { shot.refit() }
+            .disabled(shot.working != nil || shot.playing)
+            Text("The ball was found in \(trace.seen) frames, and the line is the flight that fits them, carried on to where it would land in still air on level ground. The phone was worked out to be \(String(format: "%.1f", cam.back)) m behind the ball and \(String(format: "%.1f", cam.up)) m up, from the ball's size and your aim point; if that's well off, so are these numbers. Expect the carry to be within about a fifth. It assumes the main 1x camera and the chosen club's usual spin, and shows no curve.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        Button("Mark it again") { shot.remark() }
+            .buttonStyle(.bordered)
+            .disabled(shot.working != nil)
+
+        if shot.trace != nil {
+            Divider()
+            Text("Analyze the swing too").font(.headline)
+            Text("The main faults and what to work on, from this same clip. It needs your whole body in the picture.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Toggle("I swing left-handed", isOn: $shot.leftHanded)
+            Button("Analyze this swing") { shot.readSwing() }
+                .buttonStyle(.borderedProminent)
+                .disabled(shot.working != nil || shot.playing)
+            if let message = shot.swingFailure { Text(message).foregroundStyle(.red) }
+            if let report = shot.swing { swingReport(report) }
+        }
+    }
 
     @ViewBuilder private func results(_ launch: Launch) -> some View {
         let flight = estimate(shot.club, launch)
@@ -270,4 +374,24 @@ struct ShotScreen: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
     }
+}
+
+/// The clip playing, for the tracer to draw over.
+struct PlayerView: UIViewRepresentable {
+    let player: AVPlayer
+
+    final class Layered: UIView {
+        override class var layerClass: AnyClass { AVPlayerLayer.self }
+    }
+
+    func makeUIView(context: Context) -> Layered {
+        let view = Layered()
+        if let layer = view.layer as? AVPlayerLayer {
+            layer.player = player
+            layer.videoGravity = .resizeAspect
+        }
+        return view
+    }
+
+    func updateUIView(_ view: Layered, context: Context) {}
 }
