@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { DataView } from "@/components/DataView";
-import { OwnSwing } from "@/components/OwnSwing";
-import { BAG } from "@/lib/arccos";
+import { BallTracker } from "@/components/BallTracker";
+import { BAG, clubName } from "@/lib/arccos";
 import { GolfError, call } from "@/lib/golfkit";
 import type { SwingReport } from "@/lib/swing";
 
@@ -51,34 +51,20 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export default function SwingPage() {
-  const [url, setUrl] = useState<string | null>(null);
-  const [club, setClub] = useState("7 Iron");
-  const [hand, setHand] = useState<"right" | "left">("right");
-  const [view, setView] = useState<keyof typeof VIEWS>("face_on");
-  const [busy, setBusy] = useState(false);
+  const [club, setClub] = useState<number | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [old, setOld] = useState<Old[]>([]);
   const [opened, setOpened] = useState<{ jobId: string; results: Record<string, unknown>; error?: string } | null>(null);
-  const video = useRef<HTMLVideoElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const libraryRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setNotes(read<Note>(NOTES));
     setOld(read<Old>(OLD));
-    try {
-      setHand(localStorage.getItem("yardage:hand") === "left" ? "left" : "right");
-    } catch {}
   }, []);
 
-  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-
-  const choose = (file: File | null | undefined) => setUrl(file ? URL.createObjectURL(file) : null);
-
-  function done(report: SwingReport) {
+  function done(report: SwingReport, view: string) {
     const note: Note = {
       at: new Date().toISOString(),
-      club,
+      club: club != null ? clubName(club) : "–",
       view,
       tempo: report.facts.find(([k]) => k === "Tempo")?.[1] ?? "–",
       top: report.findings[0]?.title ?? "Nothing stood out",
@@ -119,76 +105,26 @@ export default function SwingPage() {
   return (
     <>
       <header className="course-head">
-        <h1>Swing</h1>
-        <p className="lede">Film one swing and get the main faults and what to work on. The video stays on your phone.</p>
+        <h1>Swing and ball</h1>
+        <p className="lede">One clip of one shot: the ball's speed and launch, and what your swing did. The video stays on your phone.</p>
       </header>
 
-      <section className="panel" aria-labelledby="film-title">
+      <section className="panel" aria-labelledby="shot-title">
         <div className="panel-head">
-          <h2 id="film-title">Film a swing</h2>
+          <h2 id="shot-title">Your shot</h2>
+          <label className="field">
+            <span>Club, for the carry estimate</span>
+            <select value={club ?? ""} onChange={(e) => setClub(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Not sure</option>
+              {BAG.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
         </div>
-        <div className="swing-grid">
-          <div>
-            {url ? (
-              <video ref={video} className="swing-video" src={url} controls={!busy} playsInline muted preload="auto" />
-            ) : (
-              <div className="hole-map-empty swing-empty">
-                <ul className="tips">
-                  <li>Prop the phone up so it stays still.</li>
-                  <li>Whole body and club in the picture, from setup to a held finish.</li>
-                  <li>One swing per clip, with a second or two either side. Not putts.</li>
-                  <li>Face on (camera facing your chest) or down the line (camera behind your hands).</li>
-                </ul>
-              </div>
-            )}
-            <div className="drop-actions swing-actions">
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={() => cameraRef.current?.click()}>
-                {url ? "Film again" : "Film a swing"}
-              </button>
-              <button type="button" className="btn" disabled={busy} onClick={() => libraryRef.current?.click()}>
-                Choose a video
-              </button>
-            </div>
-            <input ref={cameraRef} type="file" accept="video/*" capture="environment" hidden onChange={(e) => choose(e.target.files?.[0])} />
-            <input ref={libraryRef} type="file" accept="video/mp4,video/quicktime,video/webm,.mov,.mp4" hidden onChange={(e) => choose(e.target.files?.[0])} />
-          </div>
-
-          <div className="swing-form">
-            <label className="field">
-              <span>Club</span>
-              <select value={club} onChange={(e) => setClub(e.target.value)}>
-                {BAG.map(([id, name]) => <option key={id}>{name}</option>)}
-              </select>
-            </label>
-            <label className="field">
-              <span>Camera angle</span>
-              <select value={view} disabled={busy} onChange={(e) => setView(e.target.value as keyof typeof VIEWS)}>
-                {Object.entries(VIEWS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-            <label className="field">
-              <span>You swing</span>
-              <select
-                value={hand}
-                disabled={busy}
-                onChange={(e) => {
-                  const v = e.target.value === "left" ? "left" : "right";
-                  setHand(v);
-                  try {
-                    localStorage.setItem("yardage:hand", v);
-                  } catch {}
-                }}
-              >
-                <option value="right">Right-handed</option>
-                <option value="left">Left-handed</option>
-              </select>
-            </label>
-            <p className="muted small">
-              The swing is read on this device. Nothing is uploaded and it costs nothing.
-            </p>
-          </div>
-        </div>
-        {url && <OwnSwing key={`${url}|${view}|${hand}`} video={video} view={view} hand={hand} onBusy={setBusy} onDone={done} />}
+        <BallTracker club={club} onSwing={done} />
+        <p className="muted small">
+          Playing a round? Track it from the course page, then open a shot and choose "Measure ball speed from a
+          video" to keep the numbers with that shot.
+        </p>
       </section>
 
       {notes.length > 0 && (

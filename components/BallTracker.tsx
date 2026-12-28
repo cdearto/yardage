@@ -6,6 +6,7 @@ import { OwnSwing } from "@/components/OwnSwing";
 import { BALL_M, type Ball, fitBall } from "@/lib/balltrack";
 import { type Launch, analyze, estimate } from "@/lib/flight";
 import { type Followed, FollowError, followBall, grab } from "@/lib/followball";
+import type { SwingReport, View } from "@/lib/swing";
 
 // Measures ball speed and launch angle from one side-on slow-motion clip, in
 // the browser: the video is never uploaded. The ball is marked by hand while
@@ -19,6 +20,8 @@ interface Props {
   saveLabel?: string;
   /** Yards the shot actually went, when a round knows it. */
   actual?: number | null;
+  /** Called when a swing analysis finishes. */
+  onSwing?: (report: SwingReport, view: View) => void;
 }
 
 type Phase =
@@ -32,7 +35,7 @@ type XY = [number, number];
 
 const RATE_KEY = "yardage:tracker:rate";
 
-export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual = null }: Props) {
+export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual = null, onSwing }: Props) {
   const [url, setUrl] = useState<string | null>(null);
   const [size, setSize] = useState<{ w: number; h: number; dur: number } | null>(null);
   const [at, setAt] = useState(0);
@@ -47,6 +50,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
   const scratch = useRef<HTMLCanvasElement | null>(null);
   const run = useRef(0);
   const [hand, setHand] = useState<"right" | "left">("right");
+  const [view, setView] = useState<View>("face_on");
   const [reading, setReading] = useState(false); // the swing analysis is using the video
   const [drawing, setDrawing] = useState(false);
   const [lines, setLines] = useState<[XY, XY][]>([]);
@@ -172,14 +176,14 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
       ) : !url ? (
         <>
           <ul className="tips">
-            <li>Side on: camera square to your target line, 3 to 5 big steps away, low to the ground.</li>
-            <li>To have the swing analyzed from the same clip, film from the side you face with your whole body and the club in the picture.</li>
+            <li>One clip gives you both the ball and the swing. Film side on: camera square to your target line, 3 to 5 big steps away, with your whole body and the club in the picture.</li>
+            <li>For the swing alone, a clip from down the line (behind your hands) works too.</li>
             <li>Prop the phone so it stays still, with the ball near the edge of the picture you're hitting away from, so the first few yards of flight are in view.</li>
             <li><b>Film here</b> uses the fastest frame rate your camera gives the browser. A clip from the phone's own camera in <b>Slo-mo</b> is usually faster and more accurate.</li>
           </ul>
           <div className="drop-actions swing-actions">
             <button type="button" className="btn btn-primary" onClick={() => setFilmHere(true)}>Film here</button>
-            <button type="button" className="btn" onClick={() => picker.current?.click()}>Choose a slo-mo video</button>
+            <button type="button" className="btn" onClick={() => picker.current?.click()}>Choose a video</button>
           </div>
           <p className="muted small">The video stays on your phone. It's measured in this browser and never uploaded.</p>
         </>
@@ -384,34 +388,53 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
                   </button>
                 </div>
               )}
-              {url && (
-                <section className="bt-swing" aria-label="Swing analysis">
-                  <h3>Analyze the swing too</h3>
-                  <p className="small muted">
-                    The main faults and what to work on, from this same clip. It needs your whole body
-                    in the picture, filmed from the side you face.
-                  </p>
-                  <label className="field-inline">
-                    <span>You swing</span>
-                    <select
-                      value={hand}
-                      disabled={reading}
-                      onChange={(e) => {
-                        const h = e.target.value === "left" ? "left" : "right";
-                        setHand(h);
-                        try {
-                          localStorage.setItem("yardage:hand", h);
-                        } catch {}
-                      }}
-                    >
-                      <option value="right">Right-handed</option>
-                      <option value="left">Left-handed</option>
-                    </select>
-                  </label>
-                  <OwnSwing key={`${url}|${hand}`} video={video} view="face_on" hand={hand} impactAt={raw.track.points[0].t} slowed={result.slowed} onBusy={setReading} />
-                </section>
-              )}
             </div>
+          )}
+
+          {size && (
+            <section className="bt-swing" aria-label="Swing analysis">
+              <h3>The swing</h3>
+              <p className="small muted">
+                The main faults and what to work on, from this same clip. It needs your whole body in the picture.
+                {raw ? " The strike the tracker found is used as impact." : " It works without tracking the ball, and from either camera angle."}
+              </p>
+              <div className="controls">
+                <label className="field">
+                  <span>Camera angle</span>
+                  <select value={view} disabled={reading} onChange={(e) => setView(e.target.value === "down_the_line" ? "down_the_line" : "face_on")}>
+                    <option value="face_on">Face on (side on to the target line)</option>
+                    <option value="down_the_line">Down the line (behind your hands)</option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span>You swing</span>
+                  <select
+                    value={hand}
+                    disabled={reading}
+                    onChange={(e) => {
+                      const h = e.target.value === "left" ? "left" : "right";
+                      setHand(h);
+                      try {
+                        localStorage.setItem("yardage:hand", h);
+                      } catch {}
+                    }}
+                  >
+                    <option value="right">Right-handed</option>
+                    <option value="left">Left-handed</option>
+                  </select>
+                </label>
+              </div>
+              <OwnSwing
+                key={`${url}|${hand}|${view}`}
+                video={video}
+                view={view}
+                hand={hand}
+                impactAt={raw?.track.points[0].t}
+                slowed={result?.slowed}
+                onBusy={setReading}
+                onDone={(report) => onSwing?.(report, view)}
+              />
+            </section>
           )}
         </>
       )}
