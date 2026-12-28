@@ -6,7 +6,7 @@ name: Test site
 
 on:
   push:
-    branches: [main, claude/brave-clarke-f008qf]
+    branches: [main]
     paths-ignore: ["ios/**", "**.md"]
 
 permissions:

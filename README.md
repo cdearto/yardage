@@ -11,7 +11,7 @@ Find a golf course, pick your tees, see where your handicap strokes fall, keep s
 
 - **Track a round** (`/play/<course>`): mark where you hit each shot from, by tapping the hole map or using your location, pick the club, and add putts. Start it from "Track a round" on a course page.
 - **What happened**: note a reason on any shot, tracked or imported (chunk, top, slice, tree, wrong club, or your own words). The stats page shows how often each one happens, with which club, and what it costs in strokes.
-- **Swing** (`/swing`): film or choose a video of one swing and get findings, what to work on and key frames, worked out on your device.
+- **Swing and ball** (`/swing`): film or choose one clip of one shot. From a side-on slo-mo clip you get the ball's speed, launch angle and estimated carry; from the same clip, or one from down the line, you get the swing's main faults, what to work on and key frames. All worked out on your device. During a tracked round the ball numbers can be kept with the shot.
 
 - **Games** (`/games`): play for a few dollars. Pick the players, the games and the wagers, keep everyone's score hole by hole, see who is up across every game, and keep a running ledger with a short list of payments to settle up.
 
@@ -19,12 +19,13 @@ An iPhone app that films at 240 frames a second and does the ball tracking and s
 
 ## Ball tracker
 
+The ball tracker and the swing analysis share one page and one video: load a clip, then track the ball, read the swing, or both. When the ball has been tracked, the swing analysis uses that strike as impact.
+
 Works from one clip filmed side on, with the phone propped still three to five steps away and the first few yards of flight in the picture. You mark the ball while it's at rest, and its size sets the scale. The clip is then played to find the strike and stepped frame by frame to follow the ball. Everything runs in the browser and the video is never uploaded.
 
 - **Film here** records inside the page at the fastest frame rate the camera gives the browser, and says what that rate is. A web page can't switch the phone's camera into its Slo-mo mode, and browsers commonly offer 60 frames a second or fewer, which gives a rougher reading from only a few frames of flight. A clip filmed with the phone's own camera in Slo-mo and then chosen here is more accurate.
 - **Draw lines**: drag on the picture to draw lines that stay put as you step through the video frame by frame, each labelled with its angle from level. Useful for checking the club, spine or head against a reference.
 - **What this shot says**: ball speed against the tour average for the club, launch angle against the usual window with the likely cause when it's outside, what a typical launch would be worth in carry, and, in a tracked round, the estimate against how far the ball actually went. These are rules of thumb in `lib/flight.ts`, not a swing analysis.
-- **Analyze the swing too**: once a shot is tracked, the same clip can be read for swing analysis (see below), using the strike the tracker found as impact. It needs the whole body in the picture, filmed from the side you face.
 - **Measured**: ball speed and launch angle, from the ball's straight run over the first few yards.
 - **Estimated**: carry and peak height, from a flight model in `lib/flight.ts` that assumes backspin from the club (still air, level ground). A camera can't see spin, curve or direction, so there is no shot shape.
 - **Scale**: it comes from the ball's size, so it's only as good as the fit of the circle; a ball that is 20 pixels across read one pixel out moves the speed by 5%.
