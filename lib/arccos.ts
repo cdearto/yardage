@@ -472,6 +472,7 @@ const CLUB_NAMES: Record<number, string> = {
   101: "2 Wood", 102: "4 Wood", 103: "7 Wood", 104: "9 Wood",
   111: "2 Hybrid", 112: "3 Hybrid", 113: "4 Hybrid", 114: "5 Hybrid", 115: "6 Hybrid",
   122: "2 Iron", 123: "3 Iron",
+  131: "48° Wedge", 132: "52° Wedge", 133: "56° Wedge", 134: "60° Wedge", 135: "62° Wedge", 136: "64° Wedge",
 };
 const PUTTERS = new Set([12, 14]);
 
@@ -480,7 +481,7 @@ export const BAG_GROUPS: { label: string; clubs: [number, string][] }[] = [
   { label: "Woods", clubs: [1, 101, 2, 102, 3, 103, 104].map((id) => [id, CLUB_NAMES[id]]) },
   { label: "Hybrids", clubs: [[111, "2 Hybrid"], [112, "3 Hybrid"], [113, "4 Hybrid"], [114, "5 Hybrid"], [115, "6 Hybrid"], [4, "Hybrid, other"]] },
   { label: "Irons", clubs: [35, 122, 123, 5, 6, 7, 8, 9, 10].map((id) => [id, CLUB_NAMES[id]]) },
-  { label: "Wedges", clubs: [11, 44, 42, 45].map((id) => [id, CLUB_NAMES[id]]) },
+  { label: "Wedges", clubs: [11, 131, 44, 132, 42, 133, 45, 134, 135, 136].map((id) => [id, CLUB_NAMES[id]]) },
 ];
 
 /** The same clubs as one list, as [clubType id, name]. */

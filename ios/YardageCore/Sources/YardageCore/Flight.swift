@@ -58,9 +58,15 @@ public let clubs: [Club] = [
     Club(id: 9, name: "8 Iron", mph: 115, deg: 18.1, rpm: 7998),
     Club(id: 10, name: "9 Iron", mph: 109, deg: 20.4, rpm: 8647),
     Club(id: 11, name: "Pitching Wedge", mph: 102, deg: 24.2, rpm: 9304),
+    Club(id: 131, name: "48° Wedge", mph: 98, deg: 25.5, rpm: 9600),
     Club(id: 44, name: "50° Wedge", mph: 93, deg: 27, rpm: 9900),
+    Club(id: 132, name: "52° Wedge", mph: 90, deg: 28.5, rpm: 10100),
     Club(id: 42, name: "54° Wedge", mph: 86, deg: 30, rpm: 10300),
+    Club(id: 133, name: "56° Wedge", mph: 83, deg: 31.5, rpm: 10400),
     Club(id: 45, name: "58° Wedge", mph: 79, deg: 33, rpm: 10500),
+    Club(id: 134, name: "60° Wedge", mph: 76, deg: 34.5, rpm: 10600),
+    Club(id: 135, name: "62° Wedge", mph: 73, deg: 36, rpm: 10650),
+    Club(id: 136, name: "64° Wedge", mph: 70, deg: 37.5, rpm: 10700),
 ]
 
 /// Assumed backspin in rpm. With a club: that club's tour spin, scaled by ball

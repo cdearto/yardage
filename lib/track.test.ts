@@ -83,7 +83,7 @@ test("reads a shot against what is usual for the club", () => {
 });
 
 test("every club in the bag has its own spin and a sensible carry order", () => {
-  assert.ok(BAG.length >= 26);
+  assert.equal(BAG.length, 32);
   assert.equal(new Set(BAG.map(([id]) => id)).size, BAG.length);
   for (const [id, name] of BAG) {
     // With no row of its own a club would fall back to the nearest launch angle, as "not sure" does.
