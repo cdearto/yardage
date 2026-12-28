@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { FilmHere } from "@/components/FilmHere";
 import { OwnSwing } from "@/components/OwnSwing";
 import { BALL_M, type Ball, fitBall } from "@/lib/balltrack";
@@ -63,6 +63,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
   const [lines, setLines] = useState<[XY, XY][]>([]);
   const [draft, setDraft] = useState<[XY, XY] | null>(null);
   const [filmHere, setFilmHere] = useState(false);
+  const closeCamera = useCallback(() => setFilmHere(false), []);
   const [filmedAt, setFilmedAt] = useState<number | null>(null); // frames a second, when filmed here
 
   useEffect(() => {
@@ -244,7 +245,7 @@ export function BallTracker({ club, onSave, saveLabel = "Save this shot", actual
     <div className="bt">
       <input ref={picker} type="file" accept="video/mp4,video/quicktime,video/webm,.mov,.mp4" hidden onChange={(e) => choose(e.target.files?.[0] ?? null)} />
       {!url && filmHere ? (
-        <FilmHere onClip={(clip, fps) => { setFilmHere(false); choose(clip, fps); }} onClose={() => setFilmHere(false)} />
+        <FilmHere view={view} onView={setView} onClip={(clip, fps) => { setFilmHere(false); choose(clip, fps); }} onClose={closeCamera} />
       ) : !url ? (
         <>
           <ul className="tips">

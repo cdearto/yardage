@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 // Films inside the page at the fastest frame rate the camera gives a browser.
 // A web page can't put the phone's camera into its Slo-mo mode.
@@ -27,16 +28,31 @@ async function fastCamera(): Promise<{ stream: MediaStream; fps: number }> {
   return { stream, fps: rate() };
 }
 
-export function FilmHere({ onClip, onClose }: { onClip: (clip: Blob, fps: number) => void; onClose: () => void }) {
+type View = "face_on" | "down_the_line";
+
+interface Props {
+  view: View;
+  onView: (v: View) => void;
+  onClip: (clip: Blob, fps: number) => void;
+  onClose: () => void;
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+/** The camera, taking over the whole screen, with its options laid over the picture. */
+export function FilmHere({ view, onView, onClip, onClose }: Props) {
   const [cam, setCam] = useState<{ stream: MediaStream; fps: number } | null>(null);
   const [filming, setFilming] = useState(false);
+  const [secs, setSecs] = useState(0);
   const [note, setNote] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
   const live = useRef<HTMLVideoElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
 
   useEffect(() => {
     let stream: MediaStream | null = null;
     let gone = false;
+    setMounted(true);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setNote("This browser can't film here. Film with the phone's camera in Slo-mo and choose the video instead.");
       return;
@@ -57,7 +73,30 @@ export function FilmHere({ onClip, onClose }: { onClip: (clip: Blob, fps: number
 
   useEffect(() => {
     if (live.current) live.current.srcObject = cam?.stream ?? null;
-  }, [cam]);
+  }, [cam, mounted]);
+
+  // The page behind stays put while the camera is up, and Escape leaves it.
+  useEffect(() => {
+    const was = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (recorder.current?.state === "recording") recorder.current.stop();
+      else onClose();
+    };
+    window.addEventListener("keydown", key);
+    return () => {
+      document.body.style.overflow = was;
+      window.removeEventListener("keydown", key);
+    };
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!filming) return;
+    const began = Date.now();
+    const tick = setInterval(() => setSecs(Math.floor((Date.now() - began) / 1000)), 250);
+    return () => clearInterval(tick);
+  }, [filming]);
 
   function start() {
     if (!cam) return;
@@ -78,32 +117,56 @@ export function FilmHere({ onClip, onClose }: { onClip: (clip: Blob, fps: number
     };
     recorder.current = rec;
     rec.start();
+    setSecs(0);
     setFilming(true);
   }
 
-  return (
-    <>
-      {cam && <video ref={live} className="swing-video" autoPlay muted playsInline />}
-      {cam && (
-        <p className="small" role="status">
-          {filming
-            ? "Filming. Hit your shot, then come back and stop. It stops by itself after a minute and a half."
-            : `This camera gives the browser ${Math.round(cam.fps)} frames a second.`}
-          {!filming && cam.fps < 100 && " That's enough for a rough reading: stand further back, about 5 big steps, so more of the flight is in view. The phone's own Slo-mo is more accurate."}
-        </p>
-      )}
-      {!cam && !note && <p className="muted">Opening the camera…</p>}
-      {note && <p className="notice notice-error">{note}</p>}
-      <div className="drop-actions swing-actions">
+  const hint = filming
+    ? "Hit your shot, then come back and stop."
+    : view === "down_the_line"
+      ? "Stand a few steps behind the ball. Keep the ball and the sky above your target in the picture, and the phone still."
+      : cam && cam.fps < 100
+        ? "Stand side on, about 5 big steps back, with the ball near one edge and the phone still. The phone's own Slo-mo is more accurate."
+        : "Stand side on with the ball near one edge of the picture, and keep the phone still.";
+
+  // On the body, so nothing on the page can clip it or sit above it.
+  if (!mounted) return null;
+  return createPortal(
+    <div className="cam" role="dialog" aria-modal="true" aria-label="Camera">
+      {cam && <video ref={live} className="cam-live" autoPlay muted playsInline />}
+
+      <div className="cam-top">
         {filming ? (
-          <button type="button" className="btn btn-primary" onClick={() => recorder.current?.stop()}>Stop filming</button>
+          <p className="cam-rec" role="timer"><span aria-hidden="true" />{clock(secs)}</p>
         ) : (
-          <>
-            {cam && <button type="button" className="btn btn-primary" onClick={start}>Start filming</button>}
-            <button type="button" className="btn btn-quiet" onClick={onClose}>Cancel</button>
-          </>
+          <button type="button" className="cam-chip" onClick={onClose}>Cancel</button>
+        )}
+        {cam && <p className="cam-chip cam-fps">{Math.round(cam.fps)} <small>frames a second</small></p>}
+      </div>
+
+      {!cam && !note && <p className="cam-wait">Opening the camera…</p>}
+      {note && <p className="cam-wait" role="alert">{note}</p>}
+
+      <div className="cam-bottom">
+        {cam && !filming && (
+          <div className="cam-seg" role="group" aria-label="Filmed from">
+            <button type="button" aria-pressed={view === "face_on"} onClick={() => onView("face_on")}>Side <small>speed and launch</small></button>
+            <button type="button" aria-pressed={view === "down_the_line"} onClick={() => onView("down_the_line")}>Behind <small>shot tracer</small></button>
+          </div>
+        )}
+        {cam && <p className="cam-hint" role="status">{hint}</p>}
+        {cam && (
+          <button
+            type="button"
+            className={filming ? "cam-shutter is-on" : "cam-shutter"}
+            aria-label={filming ? "Stop filming" : "Start filming"}
+            onClick={filming ? () => recorder.current?.stop() : start}
+          >
+            <span aria-hidden="true" />
+          </button>
         )}
       </div>
-    </>
+    </div>,
+    document.body,
   );
 }

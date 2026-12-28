@@ -519,3 +519,136 @@ input[type="checkbox"] { min-height: 0; width: 20px; height: 20px; accent-color:
   cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; color: var(--muted); padding-left: 8px;
 }
 .g-grip b { color: var(--ink); }
+
+/* ---------- The camera, over everything ---------- */
+.cam {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #000;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  touch-action: manipulation;
+}
+.cam-live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* the whole recorded picture, so framing is true */
+}
+.cam-top, .cam-bottom { position: relative; z-index: 1; }
+.cam-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: calc(env(safe-area-inset-top, 0px) + .75rem) max(1rem, env(safe-area-inset-right, 0px)) 2rem max(1rem, env(safe-area-inset-left, 0px));
+  background: linear-gradient(rgba(0, 0, 0, .55), transparent);
+}
+.cam-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .9rem;
+  padding: 3rem max(1rem, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 1.25rem) max(1rem, env(safe-area-inset-left, 0px));
+  background: linear-gradient(transparent, rgba(0, 0, 0, .7));
+}
+.cam-chip {
+  margin: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: 0 1rem;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  background: rgba(20, 24, 22, .45);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  font-size: .9rem;
+}
+button.cam-chip { cursor: pointer; }
+.cam-fps { font-variant-numeric: tabular-nums; }
+.cam-fps small { font-weight: 400; opacity: .75; }
+.cam-rec {
+  margin: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: #e0243b;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cam-rec span { width: .6rem; height: .6rem; border-radius: 50%; background: #fff; animation: cam-blink 1.2s steps(2, start) infinite; }
+@keyframes cam-blink { to { visibility: hidden; } }
+.cam-wait {
+  position: relative;
+  z-index: 1;
+  margin: auto 0;
+  padding: 0 2rem;
+  text-align: center;
+  color: rgba(255, 255, 255, .85);
+}
+.cam-seg {
+  display: flex;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  background: rgba(20, 24, 22, .45);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.cam-seg button {
+  min-height: 44px;
+  padding: .25rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgba(255, 255, 255, .8);
+  font: inherit;
+  font-weight: 700;
+  font-size: .95rem;
+  line-height: 1.15;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cam-seg small { font-weight: 400; font-size: .7rem; opacity: .8; }
+.cam-seg button[aria-pressed="true"] { background: var(--mark, #f2d23c); color: #10130f; }
+.cam-hint {
+  margin: 0;
+  max-width: 30rem;
+  text-align: center;
+  font-size: .9rem;
+  line-height: 1.35;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+}
+.cam-shutter {
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.cam-shutter span { width: 58px; height: 58px; border-radius: 50%; background: #e0243b; transition: width .15s, height .15s, border-radius .15s; }
+.cam-shutter.is-on span { width: 30px; height: 30px; border-radius: 7px; }
+.cam :is(button):focus-visible { outline: 3px solid var(--mark, #f2d23c); outline-offset: 3px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .cam-bottom { flex-direction: row; justify-content: center; flex-wrap: wrap; padding-top: 1.5rem; }
+  .cam-hint { order: 3; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .cam-rec span { animation: none; } .cam-shutter span { transition: none; } }
