@@ -21,7 +21,17 @@ An iPhone app that films at 240 frames a second and does the ball tracking and s
 
 The ball tracker and the swing analysis share one page and one video: load a clip, then track the ball, read the swing, or both. When the ball has been tracked, the swing analysis uses that strike as impact.
 
-### Shot tracer, filmed from behind
+### Shot tracer session, hands-free
+
+"Start a session" on the Swing page is set up the way a launch monitor is, and needs no tapping per shot.
+
+- **Set up once**: phone upright, two or three big steps behind the ball, pointing at the target. Put the far ground on the yellow line and the ball in the box. Those two guides stand in for the taps: the line gives level, the centre of the picture gives the aim.
+- **Then just hit**: the ball is found where it sits (`lib/findball.ts`), filming starts by itself, the strike is noticed when the ball leaves, and the flight is fitted and played back with the tracer and a yards counter. Put down another ball and it's ready again.
+- **What's kept**: each shot's carry, ball speed, launch, start direction and club, in a list on the page, on this phone. The video isn't kept.
+- **If the club covers the ball at address**, the session waits; the ball shows again in the backswing and the strike is caught from there.
+- In a browser test with a simulated camera replaying one known shot (150 mph, 12°, 234 yd carry), three shots in a row read 150 mph, 12° and 235 yd with no input after setting the club. It has not been tried on a real course.
+
+### Shot tracer from one clip, by hand
 
 Choose "Behind (down the line)" and the tracker draws the ball's flight over the video with a yardage counter, the way broadcast tracers do.
 

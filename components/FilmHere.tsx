@@ -10,7 +10,7 @@ import { BAG_GROUPS } from "@/lib/arccos";
 const MAX_FILM_MS = 90_000;
 
 /** Opens the back camera at the highest frame rate it will give a web page. */
-async function fastCamera(): Promise<{ stream: MediaStream; fps: number }> {
+export async function fastCamera(): Promise<{ stream: MediaStream; fps: number }> {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
     video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 240 } },

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { FilmHere } from "@/components/FilmHere";
+import { TracerLine } from "@/components/TracerLine";
 import { OwnSwing } from "@/components/OwnSwing";
 import { BALL_M, type Ball, fitBall } from "@/lib/balltrack";
 import { type Launch, analyze, assumedSpin, estimate } from "@/lib/flight";
@@ -318,25 +319,7 @@ export function BallTracker({ club, onClub, onSave, saveLabel = "Save this shot"
                     <line x1={far[0]} y1={far[1] - stroke * 9} x2={far[0]} y2={far[1] + stroke * 9} />
                   </g>
                 )}
-                {trace?.fit && (() => {
-                  // The line so far, and the yards counted up beside its tip.
-                  const all = trace.fit.points;
-                  const shown = flightT == null ? all : all.filter((p) => p.t <= flightT);
-                  if (!shown.length) return null;
-                  const tip = shown[shown.length - 1];
-                  const path = shown.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-                  const unit = size.w / 36;
-                  const tx = Math.min(size.w - unit * 4, Math.max(unit, tip.x + unit * 1.2));
-                  const ty = Math.min(size.h - unit, Math.max(unit * 3.2, tip.y));
-                  return (
-                    <g>
-                      <polyline points={path} fill="none" stroke="#ff2d55" strokeOpacity=".35" strokeWidth={stroke * 3.2} strokeLinecap="round" strokeLinejoin="round" />
-                      <polyline points={path} fill="none" stroke="#ff2d55" strokeWidth={stroke * 1.3} strokeLinecap="round" strokeLinejoin="round" />
-                      <text x={tx} y={ty - unit * 1.9} fontSize={unit} fontWeight="700" fill="#fff" fillOpacity=".85" stroke="#000" strokeOpacity=".35" strokeWidth={unit / 14} paintOrder="stroke" letterSpacing={unit / 12}>YDS</text>
-                      <text x={tx} y={ty} fontSize={unit * 2.1} fontWeight="800" fill="#fff" stroke="#000" strokeOpacity=".35" strokeWidth={unit / 9} paintOrder="stroke">{Math.round(tip.yd)}</text>
-                    </g>
-                  );
-                })()}
+                {trace?.fit && <TracerLine trace={trace.fit} upTo={flightT} w={size.w} h={size.h} />}
                 {raw && ball && (() => {
                   const pts = raw.track.points;
                   const end = pts[pts.length - 1];

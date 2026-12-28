@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { DataView } from "@/components/DataView";
 import { BallTracker } from "@/components/BallTracker";
+import { TracerSession } from "@/components/TracerSession";
 import { BAG_GROUPS, clubName } from "@/lib/arccos";
 import { GolfError, call } from "@/lib/golfkit";
 import type { SwingReport } from "@/lib/swing";
@@ -106,12 +107,19 @@ export default function SwingPage() {
     <>
       <header className="course-head">
         <h1>Swing and ball</h1>
-        <p className="lede">One clip of one shot: the ball's speed and launch, and what your swing did. The video stays on your phone.</p>
+        <p className="lede">Set the phone behind the ball and hit: every shot is traced by itself. Or take one clip apart by hand for ball speed and your swing. The video stays on your phone.</p>
       </header>
+
+      <section className="panel" aria-labelledby="session-title">
+        <div className="panel-head">
+          <h2 id="session-title">Shot tracer</h2>
+        </div>
+        <TracerSession club={club} onClub={setClub} />
+      </section>
 
       <section className="panel" aria-labelledby="shot-title">
         <div className="panel-head">
-          <h2 id="shot-title">Your shot</h2>
+          <h2 id="shot-title">One clip, by hand</h2>
           <label className="field">
             <span>Club, for the carry estimate</span>
             <select value={club ?? ""} onChange={(e) => setClub(e.target.value ? Number(e.target.value) : null)}>
