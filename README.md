@@ -13,6 +13,8 @@ Find a golf course, pick your tees, see where your handicap strokes fall, keep s
 - **What happened**: note a reason on any shot, tracked or imported (chunk, top, slice, tree, wrong club, or your own words). The stats page shows how often each one happens, with which club, and what it costs in strokes.
 - **Swing** (`/swing`): film or choose a video of one swing and get findings, what to work on and key frames, worked out on your device.
 
+- **Games** (`/games`): play for a few dollars. Pick the players, the games and the wagers, keep everyone's score hole by hole, see who is up across every game, and keep a running ledger with a short list of payments to settle up.
+
 An iPhone app that films at 240 frames a second and does the ball tracking and swing analysis natively is in [`ios/`](ios/README.md).
 
 ## Ball tracker
@@ -30,6 +32,18 @@ Works from one clip filmed side on, with the phone propped still three to five s
 - At 30 frames a second the ball is in too few frames to follow.
 
 `lib/balltrack.ts` holds the image work, `lib/followball.ts` the video stepping, `components/FilmHere.tsx` the in-page camera and `components/BallTracker.tsx` the screen. `npm test` checks the libraries. It has been tested on generated clips with a known speed and angle, in Chromium; it has not yet been tested on real footage or on an iPhone.
+
+## Games
+
+Eight games, any mix on one round, each with its own wager: Skins, Match play, Nassau, Vegas, Stableford, Stroke play, Hog and Bingo Bango Bongo. `lib/games.ts` holds the rules and works every game out from the scores; `npm test` checks each one and that the money always sums to zero.
+
+- **On the first tee**: when a round has Hog or a two-against-two game, the Hog order (drag to reorder) and the teams are set before the first score and stay fixed.
+- **Hog**: a different player is the Hog on each hole, in that order. The Hog either plays it Hog, one against three, or picks a partner. Hog and winning is 3 points; losing gives the other three 1 each; with a partner it is 1 point each to the winning pair.
+- **Sitting out**: a player can play the round without being in the money games.
+- **Ledger**: finished rounds add up per player, with a short list of payments that squares everyone. The app keeps the tally; it never moves money.
+- Scores are gross: handicap strokes aren't applied yet. Nassau has no presses. Match play, Nassau, Vegas and Hog need four players.
+
+Rounds and the ledger are kept in this browser, so for now one phone holds the round and enters every score. Posting a round to a group, grabbing an open spot, text messages, and each player entering their own score all need accounts and a server, which Yardage doesn't have yet.
 
 ## Swing analysis
 
