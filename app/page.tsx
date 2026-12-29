@@ -84,6 +84,24 @@ function Search() {
     );
   }
 
+  // The test copy on GitHub Pages has no server, so nothing can look courses up there.
+  if (process.env.NEXT_PUBLIC_STATIC_SITE === "1") {
+    return (
+      <>
+        <header className="course-head">
+          <h1>Courses</h1>
+        </header>
+        <p className="notice">
+          Course search isn't available on this test copy of Yardage. Looking up courses needs the full app running on
+          a server with a course-data key, and this copy is only the parts that run on your phone by themselves.
+        </p>
+        <p>
+          What works here: <Link href="/swing">the shot tracer and swing analysis</Link> and <Link href="/games">money games</Link>.
+        </p>
+      </>
+    );
+  }
+
   return (
     <>
       <section className="hero">
