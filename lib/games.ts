@@ -54,6 +54,9 @@ export interface MoneyRound {
   bbb: Record<number, { bingo?: string; bango?: string; bongo?: string }>;
   started: boolean;
   done: boolean;
+  courseId?: string; // the course it's played on, when started from a course
+  roundId?: number; // your own tracked round of shots on that course
+  me?: string; // which player is you
 }
 
 export interface Row {
@@ -250,4 +253,50 @@ export function newRound(course: string, players: string[], wagers: Wager[], par
   };
   r.started = !needsTee(r);
   return r;
+}
+
+/**
+ * Your own scores, from the round you're tracking shot by shot, put into the
+ * game. `holes` are [hole number, strokes]; a hole not played yet is left as
+ * it was, so a score typed in by hand survives until the shots say otherwise.
+ */
+export function withMine(r: MoneyRound, holes: [number, number][], roundId?: number): MoneyRound {
+  if (!r.me || !r.scores[r.me]) return r;
+  const mine = [...r.scores[r.me]];
+  let changed = roundId != null && r.roundId !== roundId;
+  for (const [n, strokes] of holes) {
+    if (n < 1 || n > 18 || strokes <= 0 || mine[n - 1] === strokes) continue;
+    mine[n - 1] = strokes;
+    changed = true;
+  }
+  return changed ? { ...r, roundId: roundId ?? r.roundId, scores: { ...r.scores, [r.me]: mine } } : r;
+}
+
+/** What you won or lost in the games played on each tracked round, by that round's id. */
+export function moneyByRound(rounds: MoneyRound[]): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const r of rounds) {
+    if (r.roundId == null || !r.me || !r.wagers.length) continue;
+    const t = tally(r);
+    if (t.inGame.includes(r.me)) out.set(r.roundId, (out.get(r.roundId) ?? 0) + t.totals[r.me]);
+  }
+  return out;
+}
+
+// Rounds are kept in this browser.
+const ROUNDS = "yardage:games";
+
+export function loadGames(): MoneyRound[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ROUNDS) ?? "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveGames(list: MoneyRound[]) {
+  try {
+    localStorage.setItem(ROUNDS, JSON.stringify(list));
+  } catch {}
 }

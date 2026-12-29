@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { HoleMap, type Track, useHoleFacts } from "@/components/HoleMap";
+import { GameHole, GameStanding, tone } from "@/components/GameParts";
 import { ShotList } from "@/components/ShotList";
+import { type MoneyRound, loadGames, money, saveGames, tally, withMine } from "@/lib/games";
 import { type AHole, type ARound, type AShot, type P, deleteRound, getRound, saveRound, yards } from "@/lib/arccos";
 import { type Course, type Scorecard, type TeeRef, getCourse, getScorecard, listTees } from "@/lib/golfkit";
 
@@ -46,6 +48,28 @@ export default function PlayPage({ params }: { params: Promise<{ id: string }> }
   const [locating, setLocating] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const facts = useHoleFacts(id, n);
+  const [game, setGame] = useState<MoneyRound | null>(null); // a money game being played on this course
+
+  function keepGame(g: MoneyRound) {
+    setGame(g);
+    saveGames(loadGames().map((x) => (x.id === g.id ? g : x)));
+  }
+
+  useEffect(() => {
+    setGame(loadGames().find((g) => g.courseId === id && g.started && !g.done) ?? null);
+  }, [id]);
+
+  // The game takes the course's pars, and your score from the shots you've tracked.
+  useEffect(() => {
+    if (!game) return;
+    let next = round ? withMine(game, round.holes.map((h) => [h.n, h.score]), round.id) : game;
+    if (card) {
+      const pars = next.pars.map((p, i) => card.holes.find((h) => h.number === i + 1)?.par ?? p);
+      if (pars.some((p, i) => p !== next.pars[i])) next = { ...next, pars };
+    }
+    if (next !== game) keepGame(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game, round, card]);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,6 +128,12 @@ export default function PlayPage({ params }: { params: Promise<{ id: string }> }
     setRound(updated);
     if (!round) localStorage.setItem(activeKey(id), String(updated.id));
     saveRound(updated).catch(() => setNote("Couldn't save in this browser. Private browsing can block storage."));
+    // Taking every shot off a hole takes your score off it in the game too.
+    if (game?.me && game.scores[game.me] && settled.score === 0 && n <= 18 && game.scores[game.me][n - 1] != null) {
+      const mine = [...game.scores[game.me]];
+      mine[n - 1] = null;
+      keepGame({ ...game, scores: { ...game.scores, [game.me]: mine } });
+    }
   }
 
   function addShot(at: P) {
@@ -146,6 +176,7 @@ export default function PlayPage({ params }: { params: Promise<{ id: string }> }
       overUnder: known ? played.reduce((a, h, i) => a + h.score - pars[i]!, 0) : null,
     });
     localStorage.removeItem(activeKey(id));
+    if (game) keepGame({ ...game, roundId: round.id, done: true }); // settled as it stands, and onto the ledger
     router.push("/stats");
   }
 
@@ -188,6 +219,9 @@ export default function PlayPage({ params }: { params: Promise<{ id: string }> }
           <div><dt>This hole</dt><dd>{hole.score || "–"}</dd></div>
           <div><dt>Round</dt><dd>{total || "–"}</dd></div>
           <div><dt>Thru</dt><dd>{thru || "–"}</dd></div>
+          {game?.me && game.wagers.length > 0 && (
+            <div><dt>Money</dt><dd className={tone(tally(game).totals[game.me] ?? 0)}>{money(tally(game).totals[game.me] ?? 0)}</dd></div>
+          )}
         </dl>
       </header>
 
@@ -269,6 +303,24 @@ export default function PlayPage({ params }: { params: Promise<{ id: string }> }
             </div>
           )}
 
+          {game && n <= 18 ? (
+            <section className="play-game" aria-labelledby="game-title">
+              <h2 id="game-title">Money game · hole {n}</h2>
+              <GameHole round={game} hole={n} onChange={keepGame} mineTracked={hole.score > 0} />
+              {game.wagers.length > 0 && (
+                <details>
+                  <summary>Money so far</summary>
+                  <GameStanding round={game} />
+                </details>
+              )}
+            </section>
+          ) : !game && (
+            <p className="muted small">
+              Playing for a few dollars? <Link href={`/games?course=${id}`}>Add a money game to this round</Link>: everyone's
+              score goes in here hole by hole, and yours comes from your shots.
+            </p>
+          )}
+
           <div className="play-nav">
             <button type="button" className="btn" disabled={n <= 1} onClick={() => setN(n - 1)}>← Previous</button>
             {n < holeCount ? (
@@ -281,7 +333,7 @@ export default function PlayPage({ params }: { params: Promise<{ id: string }> }
       </div>
 
       <div className="play-end">
-        <button type="button" className="btn" disabled={!thru} onClick={finish}>Finish round and see stats</button>
+        <button type="button" className="btn" disabled={!thru} onClick={finish}>{game ? "Finish round and settle up" : "Finish round and see stats"}</button>
         <button type="button" className="btn btn-quiet" disabled={!round} onClick={discard}>Discard round</button>
       </div>
     </>

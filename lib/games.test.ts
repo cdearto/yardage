@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type GameKind, type MoneyRound, KINDS, needsTee, newRound, season, settle, tally } from "./games.ts";
+import { type GameKind, type MoneyRound, KINDS, moneyByRound, needsTee, newRound, season, settle, tally, withMine } from "./games.ts";
 
 // Four holes played by four golfers, pars 4, 4, 3, 5.
 function sample(kinds: GameKind[], stake = 1): MoneyRound {
@@ -115,4 +115,20 @@ test("the ledger adds finished rounds and settles in few payments", () => {
     { from: "Dave", to: "You", amount: 12 }, { from: "Sam", to: "You", amount: 6 },
   ]);
   assert.deepEqual(settle({ A: 0, B: 0 }), []);
+});
+
+test("your tracked scores go into the game, and the winnings come back by round", () => {
+  const r = { ...sample(["Skins"], 2), me: "Ann" };
+  // Tracking says Ann made 3 on the first hole and has now played the fifth; hole six isn't played.
+  const linked = withMine(r, [[1, 3], [5, 4], [6, 0]], 77);
+  assert.equal(linked.roundId, 77);
+  assert.deepEqual(linked.scores.Ann.slice(0, 6), [3, 5, 3, 5, 4, null]);
+  assert.deepEqual(linked.scores.Bo, r.scores.Bo);
+  assert.equal(withMine(linked, [[1, 3], [5, 4]], 77), linked); // nothing new: the same object back
+  assert.equal(withMine({ ...r, me: undefined }, [[1, 3]], 77).roundId, undefined);
+  // Ann wins the first hole outright with that 3: one skin from each of three others.
+  const won = moneyByRound([linked, sample(["Skins"])]);
+  assert.equal(won.size, 1);
+  assert.equal(won.get(77), tally(linked).totals.Ann);
+  assert.ok(won.get(77)! > 0);
 });

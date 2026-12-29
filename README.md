@@ -55,6 +55,13 @@ Works from one clip filmed side on, with the phone propped still three to five s
 
 ## Games
 
+Games, courses and your stats are one thing, not three:
+
+- **Start a game from a course** ("Play a money game here" on a course page, or "Add a money game to this round" on the hole map). The game takes the course's name and its real pars from the scorecard.
+- **Score it on the hole map.** While you track a round, each hole shows the game under your shots: your own score comes from the shots and putts you've tracked, the others' go in with a tap, and the Hog and Bingo Bango Bongo choices are asked there. What you're up or down sits in the header.
+- **Finishing the round settles the games** onto the ledger, and the round's row in My stats shows what you won or lost on it, with a running total.
+- A game set up on the Games page can pick a course you've tracked before, to get the same link.
+
 Eight games, any mix on one round, each with its own wager: Skins, Match play, Nassau, Vegas, Stableford, Stroke play, Hog and Bingo Bango Bongo. `lib/games.ts` holds the rules and works every game out from the scores; `npm test` checks each one and that the money always sums to zero.
 
 - **On the first tee**: when a round has Hog or a two-against-two game, the Hog order (drag to reorder) and the teams are set before the first score and stay fixed.

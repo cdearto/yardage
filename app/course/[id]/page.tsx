@@ -438,9 +438,14 @@ export default function CoursePage({ params }: { params: Promise<{ id: string }>
         <section className="panel" aria-labelledby="holes-title">
           <div className="panel-head">
             <h2 id="holes-title">Hole maps</h2>
-            <Link href={`/play/${id}`} className="btn btn-primary btn-link">
-              Track a round
-            </Link>
+            <span className="drop-actions">
+              <Link href={`/games?course=${id}`} className="btn btn-link">
+                Play a money game here
+              </Link>
+              <Link href={`/play/${id}`} className="btn btn-primary btn-link">
+                Track a round
+              </Link>
+            </span>
           </div>
           <div className="hole-picker" role="group" aria-label="Choose a hole">
             {holeNumbers.map((n) => (

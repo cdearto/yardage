@@ -1,7 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { tone } from "@/components/GameParts";
+import { loadGames, money, moneyByRound } from "@/lib/games";
 import {
   type ARound,
   SG_CATEGORIES,
@@ -114,6 +117,11 @@ export default function StatsPage() {
 
   const shown = useMemo(() => (rounds ?? []).slice(0, range), [rounds, range]);
   const totals = useMemo(() => career(shown), [shown]);
+  // What you won or lost in the money games played on these rounds.
+  const [won, setWon] = useState<Map<number, number>>(new Map());
+  useEffect(() => setWon(moneyByRound(loadGames())), [rounds]);
+  const wonShown = shown.filter((r) => won.has(r.id));
+  const wonTotal = wonShown.reduce((a, r) => a + won.get(r.id)!, 0);
   const clubs = useMemo(() => clubDistances(shown), [shown]);
   const tags = useMemo(() => tagStats(shown), [shown]);
 
@@ -378,6 +386,12 @@ export default function StatsPage() {
           <section className="panel" aria-labelledby="rounds-title">
             <div className="panel-head">
               <h2 id="rounds-title">Rounds</h2>
+              {wonShown.length > 0 && (
+                <span>
+                  Money games: <b className={tone(wonTotal)}>{money(wonTotal)}</b> over {wonShown.length} {wonShown.length === 1 ? "round" : "rounds"} ·{" "}
+                  <Link href="/games">Ledger</Link>
+                </span>
+              )}
             </div>
             <div className="table-scroll">
               <table className="data">
@@ -390,6 +404,7 @@ export default function StatsPage() {
                     <th scope="col" className="num">Greens</th>
                     <th scope="col" className="num">Fairways</th>
                     <th scope="col" className="num">Strokes gained</th>
+                    {won.size > 0 && <th scope="col" className="num">Money games</th>}
                     <th scope="col"><span className="sr-only">Open</span></th>
                   </tr>
                 </thead>
@@ -412,6 +427,9 @@ export default function StatsPage() {
                         <td className="num">{s.gir}/{s.holes}</td>
                         <td className="num">{s.fwChances ? `${s.fwHit}/${s.fwChances}` : "—"}</td>
                         <td className="num">{s.sgTotal != null ? signed(s.sgTotal) : "—"}</td>
+                        {won.size > 0 && (
+                          <td className={`num strong ${won.has(r.id) ? tone(won.get(r.id)!) : ""}`}>{won.has(r.id) ? money(won.get(r.id)!) : "—"}</td>
+                        )}
                         <td className="num">
                           <button type="button" className="btn btn-small" disabled={opening != null} onClick={() => openCourse(r)}>
                             {opening === r.id ? "Finding…" : "See on course"}

@@ -693,3 +693,13 @@ button.cam-chip { cursor: pointer; }
 .cam-last dd small { font-size: .8rem; font-weight: 600; opacity: .8; }
 .cam-last dd.cam-last-words { font-size: 1.15rem; line-height: 1.65; }
 .cam-hint.is-ready { color: #4ade80; font-weight: 700; }
+
+/* ---------- A money game on the hole map ---------- */
+.play-game { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--glass, transparent); }
+.play-game h2 { font-size: 1.05rem; margin: 0; }
+.play-game h3 { font-size: 1rem; margin: 0; }
+.play-game details { display: grid; gap: 8px; }
+.play-game summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.play-game details[open] > :not(summary) { margin-top: 8px; }
+.g-mine b { font: 800 extra-condensed 1.6rem/1 var(--sans); }
+.g-decide { display: grid; gap: 8px; }
