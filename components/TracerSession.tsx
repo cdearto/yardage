@@ -292,8 +292,8 @@ function Camera({ club, onClub, onShot, onClose }: { club: number | null; onClub
     (status === "opening" ? "Opening the camera…"
       : working && !replay ? "Working out that shot…"
       : status === "ready" ? "Ball found. Hit when you're ready."
-      : status === "away" ? (missed ? "Didn't catch a shot there. Put a ball down and go again." : "Watching…")
-      : "Put the far ground on the line and a ball in the box.");
+      : status === "away" ? (missed ? "Didn't catch a shot there. Set a ball down inside the box and go again." : "Watching…")
+      : "Point the phone at your target. Tilt it until the yellow line sits on the horizon, then set a ball down inside the box.");
 
   return createPortal(
     <div className="cam" role="dialog" aria-modal="true" aria-label="Shot tracer session">
@@ -322,6 +322,12 @@ function Camera({ club, onClub, onShot, onClose }: { club: number | null; onClub
                 stroke={status === "ready" ? "#4ade80" : "#fff"} strokeOpacity={status === "ready" ? 0.95 : 0.6}
               />
               {ball && status === "ready" && <circle cx={ball.x} cy={ball.y} r={ball.r * 1.6} stroke="#4ade80" />}
+              <g stroke="#000" strokeOpacity=".45" strokeWidth={Math.max(size.w, size.h) / 320} paintOrder="stroke" fontSize={Math.max(size.w, size.h) / 48} fontWeight="700">
+                <text x={size.w * 0.03} y={size.h * HORIZON - Math.max(size.w, size.h) / 110} fill="#ffd23f">Horizon goes here</text>
+                {status !== "ready" && (
+                  <text x={size.w / 2} y={size.h * ZONE.y0 + Math.max(size.w, size.h) / 34} fill="#fff" textAnchor="middle">Ball goes in here</text>
+                )}
+              </g>
             </g>
           )}
         </svg>
@@ -392,7 +398,7 @@ export function TracerSession({ club, onClub }: { club: number | null; onClub: (
     <>
       <ol className="session-steps">
         <li>Stand the phone upright two or three big steps behind the ball, pointing at your target.</li>
-        <li>Put the far ground on the yellow line and the ball in the box. That's the only setting up.</li>
+        <li>Tilt the phone until the yellow line on the screen sits on the horizon, and set your ball down inside the box on the screen. That's the only setting up.</li>
         <li>Hit. Each shot is caught, traced and counted by itself; put down another ball and go again.</li>
       </ol>
       <div className="drop-actions">

@@ -25,7 +25,7 @@ The ball tracker and the swing analysis share one page and one video: load a cli
 
 "Start a session" on the Swing page is set up the way a launch monitor is, and needs no tapping per shot.
 
-- **Set up once**: phone upright, two or three big steps behind the ball, pointing at the target. Put the far ground on the yellow line and the ball in the box. Those two guides stand in for the taps: the line gives level, the centre of the picture gives the aim.
+- **Set up once**: phone upright, two or three big steps behind the ball, pointing at the target. Tilt it until the yellow line sits on the horizon, and set the ball down inside the box. Those two guides stand in for the taps: the line gives level, the centre of the picture gives the aim.
 - **Then just hit**: the ball is found where it sits (`lib/findball.ts`), filming starts by itself, the strike is noticed when the ball leaves, and the flight is fitted and played back with the tracer and a yards counter. Put down another ball and it's ready again.
 - **What's kept**: each shot's carry, ball speed, launch, start direction and club, in a list on the page, on this phone. The video isn't kept.
 - **If the club covers the ball at address**, the session waits; the ball shows again in the backswing and the strike is caught from there.
