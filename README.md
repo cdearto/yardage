@@ -27,9 +27,11 @@ The ball tracker and the swing analysis share one page and one video: load a cli
 
 - **Set up once**: phone upright, two or three big steps behind the ball, pointing at the target. Tilt it until the yellow line sits on the horizon, and set the ball down inside the box. Those two guides stand in for the taps: the line gives level, the centre of the picture gives the aim.
 - **Then just hit**: the ball is found where it sits (`lib/findball.ts`), filming starts by itself, the strike is noticed when the ball leaves, and the flight is fitted and played back with the tracer and a yards counter. Put down another ball and it's ready again.
-- **What's kept**: each shot's carry, ball speed, launch, start direction and club, in a list on the page, on this phone. The video isn't kept.
+- **Read live**: once the ball leaves, every frame from the camera is compared with the picture just before the strike, and the flight is fitted to what moved. The result is up about two and a half seconds after impact, without re-reading a recording.
+- **History**: every shot is listed with its club and numbers, and "Watch" replays its clip with the tracer over it. From there the clip can be saved, or its swing analyzed. The numbers and the most recent 40 clips are kept on this phone (`lib/shotstore.ts`).
+- **Shots that couldn't be traced** are kept too, marked "Filmed, not traced", so there's a clip to look at when it goes wrong.
 - **If the club covers the ball at address**, the session waits; the ball shows again in the backswing and the strike is caught from there.
-- In a browser test with a simulated camera replaying one known shot (150 mph, 12°, 234 yd carry), three shots in a row read 150 mph, 12° and 235 yd with no input after setting the club. It has not been tried on a real course.
+- In a browser test with a simulated camera replaying one known shot (150 mph, 12°, 234 yd carry), three shots in a row read 150 to 154 mph, 12° and 235 to 244 yd with no input after setting the club. It has not been tried on a real course.
 
 ### Shot tracer from one clip, by hand
 
