@@ -75,6 +75,34 @@ final class CoreTests: XCTestCase {
         XCTAssertNil(fitTrace(clutter, camera: cam, spin: spin, tol: 14))
     }
 
+    /// A phone gives 30 frames a second, so the strike falls anywhere in a 33 ms gap, and the
+    /// ball is only seen for its first half second. The 54° wedge here carries about 90 yards.
+    func testAWedgeReadsTheSameWheneverInTheFrameItWasStruck() throws {
+        let s = tracerScene()
+        let cam = traceCamera(width: 1080, height: 1920, ball: s.ball, farX: s.farX, farY: s.farY)
+        let wedge = try XCTUnwrap(clubs.first { $0.name == "54° Wedge" })
+        let spin: (Launch) -> Double = { assumedSpin(wedge, $0) }
+        let truth = Launch(mph: 78, deg: 30)
+        let carry = fly(truth, rpm: spin(truth)).carry
+        XCTAssertEqual(speedRange(wedge), 39...95)
+        for phase in [0.05, 0.5, 0.95] {
+            let times = (0..<78).map { (Double($0) + phase) / 30 }
+            let p = positions(truth, rpm: spin(truth), at: times)
+            var seen: [Sample] = []
+            for i in times.indices {
+                var blobs: [Blob] = []
+                if times[i] < 0.5, let at = project(cam, x: 0, y: p.y[i], z: p.x[i]) {
+                    blobs.append(Blob(x: at.x + (i % 2 == 0 ? -1 : 1), y: at.y + (i % 3 == 0 ? -0.8 : 0.8), area: 3))
+                }
+                // What the app believes: impact was half a frame before the first frame without the ball.
+                seen.append(Sample(t: times[i] - phase / 30 + 0.5 / 30, blobs: blobs))
+            }
+            let tr = try XCTUnwrap(fitTrace(seen, camera: cam, spin: spin, tol: 15, options: FitOptions(slack: 1.0 / 30, mph: speedRange(wedge))))
+            print("RESULT wedge struck \(phase) through a frame: \(String(format: "%.0f mph, %.1f deg, carry %.0f v %.0f", tr.mph, tr.deg, tr.carry, carry))")
+            XCTAssertEqual(tr.carry, carry, accuracy: carry * 0.08, "struck \(phase) of the way through a frame")
+        }
+    }
+
     /// A generated clip filmed from behind: 150 mph at 12 degrees, starting 2 degrees right, carrying 234 yards.
     func testTracesAShotFilmedFromBehind() async throws {
         let url = try XCTUnwrap(Bundle.module.url(forResource: "behind60", withExtension: "mp4", subdirectory: "Clips"))
@@ -91,7 +119,7 @@ final class CoreTests: XCTestCase {
         let cam = traceCamera(width: reader.info.width, height: reader.info.height, ball: ball, farX: 410.7, farY: 704.7)
         let driver = clubs[0]
         let samples = sighted.samples.map { Sample(t: $0.t - sighted.impact, blobs: $0.blobs) }
-        let found = fitTrace(samples, camera: cam, spin: { assumedSpin(driver, $0) }, tol: max(8, 1280 * 0.008))
+        let found = fitTrace(samples, camera: cam, spin: { assumedSpin(driver, $0) }, tol: max(8, 1280 * 0.008), options: FitOptions(slack: sighted.frame, mph: speedRange(driver)))
         print("RESULT behind60: ball \(ball), camera \(String(format: "%.2f m back, %.2f m up", cam.back, cam.up)), \(sighted.samples.count) frames after impact at \(String(format: "%.3f", sighted.impact)) s")
         let tr = try XCTUnwrap(found)
         print("RESULT behind60 trace: \(String(format: "%.0f mph, %.1f deg, side %.1f v aim %.1f, carry %.0f yd", tr.mph, tr.deg, tr.side, cam.aim, tr.carry)) from \(tr.seen) frames")

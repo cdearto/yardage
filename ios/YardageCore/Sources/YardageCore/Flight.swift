@@ -69,6 +69,13 @@ public let clubs: [Club] = [
     Club(id: 136, name: "64° Wedge", mph: 70, deg: 37.5, rpm: 10700),
 ]
 
+/// Ball speeds a golfer could plausibly produce with a club, mph: from under
+/// half the tour average (a poor strike by a slow swinger) to a little over it.
+public func speedRange(_ club: Club?) -> ClosedRange<Double> {
+    guard let club else { return 40...190 }
+    return (club.mph * 0.45).rounded()...(club.mph * 1.1).rounded()
+}
+
 /// Assumed backspin in rpm. With a club: that club's tour spin, scaled by ball
 /// speed. Without one: the club whose tour launch angle is nearest.
 public func assumedSpin(_ club: Club?, _ l: Launch) -> Double {

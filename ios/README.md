@@ -33,6 +33,6 @@ In Xcode, select the Yardage target, open Signing & Capabilities, and choose you
 
 `.github/workflows/ios.yml` runs on a Mac whenever `ios/` changes. It runs the package's tests (`swift test`) and builds the app for the simulator.
 
-The tests cover the flight model and swing rules, tracking a generated 240 frames-a-second clip with a known answer (it reads 132 to 136 mph against a true 138.7, and 12.8° against 13°), the same clip stored on its side as a phone held upright records it, reading a real down-the-line swing with Vision, and the shot tracer: fitting a flight to made-up sightings, and tracing a generated clip filmed from behind with a known flight.
+The tests cover the flight model and swing rules, tracking a generated 240 frames-a-second clip with a known answer (it reads 132 to 136 mph against a true 138.7, and 12.8° against 13°), the same clip stored on its side as a phone held upright records it, reading a real down-the-line swing with Vision, a wedge reading the same distance wherever in a frame it was struck, and the shot tracer: fitting a flight to made-up sightings, and tracing a generated clip filmed from behind with a known flight.
 
 Not checked, because it needs a real iPhone: the camera, the frame rate and shutter it actually gets, the screens, and how any of it does on real footage of a real shot.

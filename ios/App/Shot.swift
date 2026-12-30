@@ -115,7 +115,7 @@ final class Shot: ObservableObject {
                     let cam = YardageCore.traceCamera(width: info.width, height: info.height, ball: ball, farX: Double(far.x), farY: Double(far.y))
                     let tol = max(8, Double(max(info.width, info.height)) * 0.008)
                     let fitted = await Task.detached {
-                        fitTrace(got.samples.map { Sample(t: $0.t - got.impact, blobs: $0.blobs) }, camera: cam, spin: { assumedSpin(club, $0) }, tol: tol)
+                        fitTrace(got.samples.map { Sample(t: $0.t - got.impact, blobs: $0.blobs) }, camera: cam, spin: { assumedSpin(club, $0) }, tol: tol, options: FitOptions(slack: min(0.05, got.frame), mph: speedRange(club)))
                     }.value
                     sighted = got
                     traceCamera = cam
@@ -140,7 +140,7 @@ final class Shot: ObservableObject {
         working = "Working out the flight…"
         job = Task {
             let fitted = await Task.detached {
-                fitTrace(got.samples.map { Sample(t: $0.t - got.impact, blobs: $0.blobs) }, camera: cam, spin: { assumedSpin(club, $0) }, tol: tol)
+                fitTrace(got.samples.map { Sample(t: $0.t - got.impact, blobs: $0.blobs) }, camera: cam, spin: { assumedSpin(club, $0) }, tol: tol, options: FitOptions(slack: min(0.05, got.frame), mph: speedRange(club)))
             }.value
             if !Task.isCancelled, fitted != nil { trace = fitted }
             working = nil
