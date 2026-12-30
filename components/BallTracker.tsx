@@ -5,7 +5,7 @@ import { FilmHere } from "@/components/FilmHere";
 import { TracerLine } from "@/components/TracerLine";
 import { OwnSwing } from "@/components/OwnSwing";
 import { BALL_M, type Ball, fitBall } from "@/lib/balltrack";
-import { type Launch, analyze, assumedSpin, estimate } from "@/lib/flight";
+import { type Launch, analyze, assumedSpin, estimate, speedRange } from "@/lib/flight";
 import { type Followed, FollowError, type Sighted, followBall, followFlight, grab } from "@/lib/followball";
 import { camera, fitTrace } from "@/lib/tracer";
 import type { SwingReport, View } from "@/lib/swing";
@@ -193,7 +193,7 @@ export function BallTracker({ club, onClub, onSave, saveLabel = "Save this shot"
     const { fileFps, slowed } = slowBy(sighted.frame);
     const cam = camera(size.w, size.h, ball, { x: far[0], y: far[1] });
     const seen = sighted.samples.map((f) => ({ t: (f.t - sighted.impact) / slowed, blobs: f.blobs }));
-    const fit = fitTrace(seen, cam, (l) => assumedSpin(club, l), Math.max(8, Math.max(size.w, size.h) * 0.008));
+    const fit = fitTrace(seen, cam, (l) => assumedSpin(club, l), Math.max(8, Math.max(size.w, size.h) * 0.008), { slack: Math.min(0.05, sighted.frame / slowed), mph: speedRange(club) });
     return { fit, fileFps, slowed, aim: cam.aim, back: cam.back, up: cam.up };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sighted, size, ball, far, rate, club, filmedAt]);

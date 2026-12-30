@@ -8,7 +8,7 @@ import { TracerLine } from "@/components/TracerLine";
 import { BAG_GROUPS, clubName } from "@/lib/arccos";
 import { type Ball, type Gray, type Sample, contrast, fitBall } from "@/lib/balltrack";
 import { findBall } from "@/lib/findball";
-import { assumedSpin } from "@/lib/flight";
+import { assumedSpin, speedRange } from "@/lib/flight";
 import { grab } from "@/lib/followball";
 import { type ShotClip, clipIds, deleteClip, getClip, putClip } from "@/lib/shotstore";
 import { type Trace, camera, fitTrace, specks } from "@/lib/tracer";
@@ -210,7 +210,10 @@ function Camera({ club, onClub, onShot, onClose }: { club: number | null; onClub
       // Let the screen say so before the sums start.
       setTimeout(() => {
         if (dead) return;
-        const trace = fitTrace(f.samples, lens, (l) => assumedSpin(club, l), Math.max(8, Math.max(w, h) * 0.008));
+        // The strike is only known to within a frame, so the fit is left to find the moment.
+        const gaps = f.samples.slice(1).map((s, i) => s.t - f.samples[i].t).sort((a, b) => a - b);
+        const gap = gaps.length ? gaps[gaps.length >> 1] : 1 / 30;
+        const trace = fitTrace(f.samples, lens, (l) => assumedSpin(club, l), Math.max(8, Math.max(w, h) * 0.008), { slack: Math.min(0.05, gap), mph: speedRange(club) });
         setWorking(false);
         const at = Date.now();
         if (trace) {
@@ -249,7 +252,8 @@ function Camera({ club, onClub, onShot, onClose }: { club: number | null; onClub
             const k = ref.k;
             flight = {
               impact: (lastSeen + now) / 2, samples: [], ball: lock.ball, ref: ref.g, k,
-              thresh: Math.max(10, 0.12 * Math.abs(lock.c0)), maxArea: Math.max(12, Math.PI * (lock.ball.r * k) ** 2 * 1.5),
+              // Close to the camera the ball is a streak several balls long, and those first frames matter most.
+              thresh: Math.max(10, 0.12 * Math.abs(lock.c0)), maxArea: Math.max(40, Math.PI * (lock.ball.r * k) ** 2 * 8),
             };
           }
           if (flight) {

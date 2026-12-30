@@ -41,6 +41,15 @@ const TOUR: [number, number, number, number][] = [
 const PUBLISHED = 12; // rows in the first block
 
 /**
+ * Ball speeds a golfer could plausibly produce with a club, mph: from under
+ * half the tour average (a poor strike by a slow swinger) to a little over it.
+ */
+export function speedRange(club: number | null): [number, number] {
+  const row = TOUR.find((r) => r[0] === club);
+  return row ? [Math.round(row[1] * 0.45), Math.round(row[1] * 1.1)] : [40, 190];
+}
+
+/**
  * Assumed backspin in rpm. With a club: that club's tour spin, scaled by ball
  * speed (spin rises with clubhead speed for the same delivery). Without one:
  * the club, among those with a published average, whose launch angle is nearest.

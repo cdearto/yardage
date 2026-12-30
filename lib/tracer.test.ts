@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Sample } from "./balltrack.ts";
-import { assumedSpin, positions } from "./flight.ts";
+import { assumedSpin, positions, speedRange } from "./flight.ts";
 import { type Camera, camera, fitTrace, project } from "./tracer.ts";
 
 // A phone 3 m behind the ball and 1 m up, level, in a 1080 x 1920 picture.
@@ -66,4 +66,26 @@ test("gives nothing when there is only clutter", () => {
   const { cam } = scene();
   const clutter = sightings(cam, 150, 12, 3, 60, 1.5).map((s) => ({ t: s.t, blobs: s.blobs.slice(0, 2) }));
   assert.equal(fitTrace(clutter, cam, spin, 14), null);
+});
+
+test("a wedge reads the same whenever in the frame it was struck", () => {
+  // A phone gives 30 frames a second, so the strike falls anywhere in a 33 ms gap, and the
+  // ball is only seen for its first half second. The 54° wedge here carries about 90 yards.
+  const { cam } = scene();
+  const wedge = (l: { mph: number; deg: number }) => assumedSpin(42, l);
+  const truth = positions({ mph: 78, deg: 30 }, wedge({ mph: 78, deg: 30 }), [20]).x[0] * 1.0936133;
+  for (const phase of [0.05, 0.5, 0.95]) {
+    const times: number[] = [];
+    for (let i = 0; i < 78; i++) times.push((i + phase) / 30);
+    const p = positions({ mph: 78, deg: 30 }, wedge({ mph: 78, deg: 30 }), times);
+    const seen = times.map((t, i): Sample => {
+      const at = project(cam, 0, p.y[i], p.x[i])!;
+      // What the session believes: impact was half a frame before the first frame without the ball.
+      return { t: t - phase / 30 + 0.5 / 30, blobs: t < 0.5 ? [{ x: at[0] + (i % 2 ? 1 : -1), y: at[1] + (i % 3 ? 0.8 : -0.8), area: 3 }] : [] };
+    });
+    const tr = fitTrace(seen, cam, wedge, 15, { slack: 1 / 30, mph: speedRange(42) })!;
+    assert.ok(Math.abs(tr.carry - truth) < truth * 0.08, `struck ${phase} of the way through a frame: ${tr.carry.toFixed(0)} v ${truth.toFixed(0)}`);
+  }
+  assert.deepEqual(speedRange(42), [39, 95]);
+  assert.deepEqual(speedRange(null), [40, 190]);
 });
