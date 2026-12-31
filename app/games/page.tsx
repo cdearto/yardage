@@ -519,7 +519,7 @@ function Ledger({ rounds }: { rounds: MoneyRound[] }) {
       </section>
       <section className="panel" aria-labelledby="settle-title">
         <h2 id="settle-title">Settle up</h2>
-        <p className="muted small">A short list of payments that squares everyone. Yardage keeps the tally; you pay each other however you already do.</p>
+        <p className="muted small">A short list of payments that squares everyone. Dead Country Club keeps the tally; you pay each other however you already do.</p>
         {settle(totals).map((p) => {
           const text = `${p.from} pays ${p.to} $${p.amount % 1 ? p.amount.toFixed(2) : p.amount}`;
           return (

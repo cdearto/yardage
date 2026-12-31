@@ -20,7 +20,7 @@ final class Camera: NSObject, ObservableObject, AVCaptureFileOutputRecordingDele
         AVCaptureDevice.requestAccess(for: .video) { [weak self] allowed in
             guard let self else { return }
             guard allowed else {
-                return self.report("Yardage needs the camera. Allow it in Settings, then come back.")
+                return self.report("Dead Country Club needs the camera. Allow it in Settings, then come back.")
             }
             self.queue.async {
                 self.configure()

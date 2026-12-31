@@ -16,7 +16,7 @@ struct RootView: View {
     var body: some View {
         NavigationStack {
             CameraScreen { clip = $0 }
-                .navigationTitle("Yardage")
+                .navigationTitle("Dead Country Club")
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(item: $clip) { url in
                     ShotScreen(url: url)

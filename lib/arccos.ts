@@ -1,4 +1,4 @@
-// Rounds, shots and stats: rounds tracked in Yardage and rounds imported from Arccos.
+// Rounds, shots and stats: rounds tracked in Dead Country Club and rounds imported from Arccos.
 //
 // Arccos has no public export, so this reads the JSON files written by the
 // community exporter (github.com/skhavari/arccos-export): `rounds.json` (round
@@ -468,7 +468,7 @@ const CLUB_NAMES: Record<number, string> = {
   35: "Driving Iron", 5: "4 Iron", 6: "5 Iron", 7: "6 Iron", 8: "7 Iron", 9: "8 Iron",
   10: "9 Iron", 11: "Pitching Wedge", 44: "50° Wedge", 42: "54° Wedge", 45: "58° Wedge",
   12: "Putter", 14: "Putter",
-  // Yardage's own ids, for clubs Arccos's list above has no known id for.
+  // Dead Country Club's own ids, for clubs Arccos's list above has no known id for.
   101: "2 Wood", 102: "4 Wood", 103: "7 Wood", 104: "9 Wood",
   111: "2 Hybrid", 112: "3 Hybrid", 113: "4 Hybrid", 114: "5 Hybrid", 115: "6 Hybrid",
   122: "2 Iron", 123: "3 Iron",

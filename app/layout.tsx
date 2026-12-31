@@ -8,7 +8,7 @@ import "./globals.css";
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Yardage — scorecards and hole maps",
+  title: "Dead Country Club — scorecards and hole maps",
   description:
     "Find a golf course, pick your tees, see where your handicap strokes fall and keep score.",
 };
@@ -31,7 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <path d="M7 21V3" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
               <ellipse cx="9" cy="21" rx="6" ry="1.4" fill="currentColor" opacity=".25" />
             </svg>
-            Yardage
+            Dead Country Club
           </Link>
           <NavLinks />
         </header>

@@ -92,7 +92,7 @@ function Search() {
           <h1>Courses</h1>
         </header>
         <p className="notice">
-          Course search isn't available on this test copy of Yardage. Looking up courses needs the full app running on
+          Course search isn't available on this test copy of Dead Country Club. Looking up courses needs the full app running on
           a server with a course-data key, and this copy is only the parts that run on your phone by themselves.
         </p>
         <p>

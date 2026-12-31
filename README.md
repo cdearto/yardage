@@ -1,4 +1,4 @@
-# Yardage
+# Dead Country Club
 
 Find a golf course, pick your tees, see where your handicap strokes fall, keep score, and look at each hole's map. Built on the [GolfKit](https://golfkit.dev) API.
 
@@ -73,7 +73,7 @@ Eight games, any mix on one round, each with its own wager: Skins, Match play, N
 - **Ledger**: finished rounds add up per player, with a short list of payments that squares everyone. The app keeps the tally; it never moves money.
 - Scores are gross: handicap strokes aren't applied yet. Nassau has no presses. Match play, Nassau, Vegas and Hog need four players.
 
-Rounds and the ledger are kept in this browser, so for now one phone holds the round and enters every score. Posting a round to a group, grabbing an open spot, text messages, and each player entering their own score all need accounts and a server, which Yardage doesn't have yet.
+Rounds and the ledger are kept in this browser, so for now one phone holds the round and enters every score. Posting a round to a group, grabbing an open spot, text messages, and each player entering their own score all need accounts and a server, which Dead Country Club doesn't have yet.
 
 ## Swing analysis
 

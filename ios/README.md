@@ -1,6 +1,6 @@
-# Yardage for iPhone
+# Dead Country Club for iPhone
 
-A native app for the part of Yardage a web page can't do well: filming a shot at the camera's fastest frame rate (240 frames a second on recent iPhones) and measuring it on the phone.
+A native app for the part of Dead Country Club a web page can't do well: filming a shot at the camera's fastest frame rate (240 frames a second on recent iPhones) and measuring it on the phone.
 
 - **Film**: the back camera at its fastest frame rate with a short shutter, up to a minute per clip.
 - **Ball**: tap the ball at rest, then track it for ball speed, launch angle, and an estimate of carry and peak height.
